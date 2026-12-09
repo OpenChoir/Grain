@@ -8,7 +8,7 @@ assignees: ""
 
 ## Before You Submit
 
-Search [existing Grain issues](https://github.com/Punit-Dethe/Grain/issues) before opening a report.
+Search [existing Grain issues](https://github.com/zikap-dev/Grain/issues) before opening a report.
 
 ## Bug Description
 

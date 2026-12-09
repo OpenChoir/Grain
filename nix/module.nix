@@ -7,7 +7,7 @@
 #
 # Usage in your flake:
 #
-#   inputs.grain.url = "github:Punit-Dethe/Grain";
+#   inputs.grain.url = "github:zikap-dev/Grain";
 #
 #   nixosConfigurations.myhost = nixpkgs.lib.nixosSystem {
 #     modules = [

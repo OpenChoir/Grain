@@ -118,7 +118,7 @@ py -m unittest discover -s scripts -p test_run_rust_test.py -v
 ### 1. Clone the Repository
 
 ```bash
-git clone git@github.com:Punit-Dethe/Grain.git
+git clone git@github.com:zikap-dev/Grain.git
 cd Grain
 ```
 

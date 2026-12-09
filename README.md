@@ -4,7 +4,7 @@
 
 ![Grain's Overview page: dictation, Agent and Prompt Record shortcuts above a list of recent transcriptions](docs/images/grain-overview.png)
 
-[Download](https://github.com/Punit-Dethe/Grain/releases) · [Get started](#getting-started) · [Share an idea](#help-shape-where-grain-goes)
+[Download](https://github.com/zikap-dev/Grain/releases) · [Get started](#getting-started) · [Share an idea](#help-shape-where-grain-goes)
 
 The Overview page is where Grain opens. Your shortcuts for dictation, the Agent and Prompt Record sit at the top, and everything you've said is listed below: the words exactly as you spoke them, the AI-tidied version, and the recording to play back.
 
@@ -107,11 +107,11 @@ _Who it's for:_ people who want the Agent to actually get things done, not just 
 
 Grain is at a very early stage, and its direction isn't set in stone. What gets built next depends a lot on what people actually want.
 
-If there's something you wish Grain did, something that gets in your way, or a direction you think it should take, we'd genuinely love to hear it. [Open an issue](https://github.com/Punit-Dethe/Grain/issues) and tell us. Big ideas are welcome; we're open to taking Grain somewhere quite different if it's the right call.
+If there's something you wish Grain did, something that gets in your way, or a direction you think it should take, we'd genuinely love to hear it. [Open an issue](https://github.com/zikap-dev/Grain/issues) and tell us. Big ideas are welcome; we're open to taking Grain somewhere quite different if it's the right call.
 
 ## Getting started
 
-1. Download Grain from [Releases](https://github.com/Punit-Dethe/Grain/releases).
+1. Download Grain from [Releases](https://github.com/zikap-dev/Grain/releases).
 2. Allow microphone access, and accessibility/input access if your computer asks for it. Grain needs this to type into other apps.
 3. Pick a speech model. Grain downloads it for you.
 4. Set your dictation shortcut, click into any text box, and start talking.
@@ -119,7 +119,7 @@ If there's something you wish Grain did, something that gets in your way, or a d
 
 ### Good to know
 
-- **An older clipboard item gets pasted instead of your words:** open Grain, press `Ctrl+Shift+D` to show the Debug settings, then try **Reliable Paste** or increase **Paste Delay (After)**. If it keeps happening, [let us know](https://github.com/Punit-Dethe/Grain/issues) which app you were typing into.
+- **An older clipboard item gets pasted instead of your words:** open Grain, press `Ctrl+Shift+D` to show the Debug settings, then try **Reliable Paste** or increase **Paste Delay (After)**. If it keeps happening, [let us know](https://github.com/zikap-dev/Grain/issues) which app you were typing into.
 
 ## For developers
 
@@ -132,7 +132,7 @@ bun run tauri dev
 
 - [Architecture](docs/ARCHITECTURE.md) explains the app, capture, and inference boundaries.
 - [Build guide](docs/BUILD.md) covers prerequisites, platform notes, and release builds.
-- [Upstream maintenance](Upstream/UPSTREAM.md) covers the Handy integration.
+- [Upstream maintenance](.tether/notes/README.md) covers the Handy integration.
 
 ## License
 

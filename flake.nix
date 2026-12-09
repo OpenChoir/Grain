@@ -176,7 +176,7 @@
 
             meta = {
               description = "A free, open source, and extensible speech-to-text application that works completely offline";
-              homepage = "https://github.com/Punit-Dethe/Grain";
+              homepage = "https://github.com/zikap-dev/Grain";
               license = lib.licenses.mit;
               mainProgram = "grain";
               platforms = supportedSystems;
