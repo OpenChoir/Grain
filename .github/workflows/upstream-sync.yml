@@ -53,7 +53,7 @@ jobs:
 
       - name: Install tether
         if: steps.cache.outputs.cache-hit != 'true'
-        run: cargo install --locked --git https://github.com/Punit-Dethe/tether --rev "$TETHER_REV" tether
+        run: cargo install --locked --git https://github.com/zikap-dev/tether --rev "$TETHER_REV" tether
 
       - name: Fetch Upstream
         run: |

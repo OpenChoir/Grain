@@ -1,6 +1,6 @@
 name: Upstream Check
 
-# The Handy/Grain boundary, checked by tether (https://github.com/Punit-Dethe/tether)
+# The Handy/Grain boundary, checked by tether (https://github.com/zikap-dev/tether)
 # against .tether/config.toml. One `tether check` covers what the
 # Python ratchet, frontend freeze and port-policy jobs used to:
 #
@@ -69,7 +69,7 @@ jobs:
 
       - name: Install tether
         if: steps.cache.outputs.cache-hit != 'true'
-        run: cargo install --locked --git https://github.com/Punit-Dethe/tether --rev "$TETHER_REV" tether
+        run: cargo install --locked --git https://github.com/zikap-dev/tether --rev "$TETHER_REV" tether
 
       - name: Fetch Upstream
         run: |

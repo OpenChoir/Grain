@@ -1,7 +1,7 @@
 # Notes for syncing Handy into Grain
 
 Grain is kept in step with [Handy](https://github.com/cjpais/handy) by
-[tether](https://github.com/Punit-Dethe/tether), an external tool. Nothing in
+[tether](https://github.com/zikap-dev/tether), an external tool. Nothing in
 `.tether/` is shipped or built; it is tether's policy and records, plus these
 notes on Grain contracts a sync must respect.
 
@@ -21,7 +21,7 @@ Start with [`../AGENT.md`](../AGENT.md) (the loop) and `tether status`.
 Install tether once:
 
 ```bash
-cargo install --locked --git https://github.com/Punit-Dethe/tether tether
+cargo install --locked --git https://github.com/zikap-dev/tether tether
 tether doctor
 ```
 

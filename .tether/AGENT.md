@@ -1,7 +1,7 @@
 # Working on this fork with tether
 
 This repository is a fork kept in step with its upstream by
-[tether](https://github.com/Punit-Dethe/tether). If you are an AI agent asked to
+[tether](https://github.com/zikap-dev/tether). If you are an AI agent asked to
 sync it, check it, or record upstream decisions, follow this loop. Do not
 improvise a process around it.
 
