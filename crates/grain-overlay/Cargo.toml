@@ -19,7 +19,7 @@ path = "src/main.rs"
 required-features = ["ui"]
 
 [build-dependencies]
-slint-build = { version = "1.19", optional = true }
+slint-build = { version = "1.19", optional = true, features = ["renderer-software"] }
 
 [dependencies]
 serde = { workspace = true }
