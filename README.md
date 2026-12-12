@@ -2,6 +2,8 @@
 
 **Work at the speed of thought.** Grain lets you talk instead of type, anywhere on your computer. Press a key, say what you want to write, and your words appear right where you're typing.
 
+**Grain team** · [Punit Dethe](https://github.com/Punit-Dethe) · [Kasim Ghanchi](https://github.com/kasim672) · [Ziyad Mujawar](https://github.com/M10Ziyad) · [Ali Mehdi Mirza](https://github.com/ali0786mehdi)
+
 ![Grain's Overview page: dictation, Agent and Prompt Record shortcuts above a list of recent transcriptions](docs/images/grain-overview.png)
 
 [Download](https://github.com/zikap-dev/Grain/releases) · [Get started](#getting-started) · [Share an idea](#help-shape-where-grain-goes)
