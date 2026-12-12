@@ -1,0 +1,1491 @@
+{
+  "overview": {
+    "shortcuts": {
+      "standard": "Dictation",
+      "agent": "Agent",
+      "notSet": "Not set",
+      "off": "Off",
+      "configure": "Configure {{mode}} shortcut: {{shortcut}}",
+      "infoTitle": "Make it yours",
+      "infoDescription": "with shortcuts that fit your workflow.",
+      "infoAction": "Shortcut settings"
+    }
+  },
+  "agent": {
+    "openChat": "Open Agent",
+    "openChatDescription": "Open the chat without a global shortcut.",
+    "brand": "Grain Assist",
+    "notchStarting": "Starting…",
+    "notchListening": "Listening…",
+    "voiceDictate": "Dictate (Alt+A)",
+    "voiceSendHint": "Listening · Enter to send",
+    "voiceTranscribing": "Transcribing…",
+    "notchSpeaking": "Speaking…",
+    "notchCancel": "Cancel Agent",
+    "notchClose": "Close Agent",
+    "modeChat": "Chat",
+    "modeRecall": "Recall",
+    "viewOpen": "Open view",
+    "viewBack": "Back to the chat",
+    "viewKind": {
+      "weather": "Weather",
+      "places": "Places",
+      "journey": "Trip",
+      "hero": "Answer",
+      "view": "View"
+    },
+    "modeSwitchHint": "Press Tab to switch",
+    "newChat": "New chat",
+    "history": "History",
+    "historyToday": "Today",
+    "historyYesterday": "Yesterday",
+    "historyWeek": "Previous 7 days",
+    "historyOlder": "Older",
+    "historyEmpty": "No chats yet",
+    "historyUntitled": "Untitled chat",
+    "historyDelete": "Delete chat",
+    "historyDeleteConfirm": "Delete",
+    "recallMicrophone": "Microphone",
+    "recallSystemAudio": "System audio",
+    "recallDefaultDevice": "Default",
+    "recallTurnOn": "Turn on {{source}}",
+    "recallTurnOff": "Turn off {{source}}",
+    "recallStart": "Start meeting",
+    "recallStarting": "Starting…",
+    "recallStop": "Stop",
+    "recallRecording": "Recording",
+    "recallPaused": "Paused",
+    "recallPause": "Pause recording",
+    "recallResume": "Resume recording",
+    "recallMuteMic": "Mute microphone",
+    "recallUnmuteMic": "Unmute microphone",
+    "recallMuteSystem": "Mute system audio",
+    "recallUnmuteSystem": "Unmute system audio",
+    "recallSaved": "Saved to Recall",
+    "selectionChip": "SELECTION · {{count}} CHARS",
+    "noSelection": "NO SELECTION",
+    "placeholderListening": "Listening… speak then press ↵, or start typing",
+    "placeholderSelection": "What should I do with the selection? — summarize, make polite, convert to email…",
+    "placeholderAsk": "Ask anything…",
+    "send": "Send",
+    "stop": "Stop",
+    "stopped": "Stopped.",
+    "speak": "SPEAK",
+    "sendCue": "↵ SEND",
+    "escCue": "ESC CLOSE",
+    "recordingHint": "Recording — speak or type",
+    "transcribing": "Transcribing…",
+    "thinking": "Thinking…",
+    "workingPhrases": {
+      "acknowledged": "On it…",
+      "working": "Working on it…",
+      "thinking": "Thinking it through…",
+      "continuing": "Still on it…"
+    },
+    "processing": "PROCESSING",
+    "copyReply": "COPY REPLY",
+    "stopSpeaking": "Stop speaking",
+    "copied": "COPIED ✓",
+    "autoCopied": "AUTO-COPIED · READY TO PASTE",
+    "followupPlaceholder": "Follow up…",
+    "followupWaiting": "Waiting for reply…",
+    "error": "Something went wrong",
+    "askFollowup": "Follow up",
+    "confirm": "Confirm",
+    "confirmHint": "Paste this reply into the app you came from (Enter)",
+    "retry": "Retry — generate another version",
+    "more": "More"
+  },
+  "tray": {
+    "openGrain": "Open Grain",
+    "settings": "Settings...",
+    "secureInputWarning": "⚠ Shortcuts blocked by Secure Input",
+    "copyLastTranscript": "Copy Last Transcript",
+    "unloadModel": "Unload Model",
+    "model": "Model",
+    "quit": "Quit",
+    "cancel": "Cancel",
+    "language": "Language",
+    "autoLanguage": "Auto",
+    "otherLanguages": "Other Languages"
+  },
+  "sidebar": {
+    "general": "General",
+    "models": "Models",
+    "speechToText": "Transcription",
+    "advanced": "Advanced",
+    "postProcessing": "Processing",
+    "experimentations": "Extensions",
+    "history": "History",
+    "debug": "Debug",
+    "about": "About"
+  },
+  "onboarding": {
+    "setup": {
+      "brand": "Grain",
+      "label": "SETUP",
+      "progress": "Setup progress",
+      "continue": "Continue",
+      "back": "Back",
+      "steps": {
+        "microphone": "Microphone",
+        "models": "Model",
+        "shortcuts": "Shortcut"
+      },
+      "welcome": {
+        "title": "Welcome to Grain",
+        "description": "Speak in any app and Grain turns your voice into text. Three quick steps and you're ready.",
+        "start": "Get started",
+        "footerHint": "Everything here can be changed later in Settings.",
+        "steps": {
+          "microphone": {
+            "title": "Microphone",
+            "description": "Allow access and pick the input to use."
+          },
+          "models": {
+            "title": "Speech model",
+            "description": "Choose a model that runs on this device."
+          },
+          "shortcuts": {
+            "title": "Shortcut",
+            "description": "Set the keys that start dictation."
+          }
+        }
+      },
+      "microphone": {
+        "title": "Let Grain hear you",
+        "description": "Allow microphone access, then choose the input Grain should listen to.",
+        "inputLabel": "Input device",
+        "checking": "Checking microphone access…",
+        "accessTitle": "Microphone access",
+        "accessDescription": "Grain needs your microphone to turn speech into text.",
+        "allow": "Allow microphone",
+        "openSettings": "Open Windows settings",
+        "waitingPermission": "Waiting…",
+        "waitingPrompt": "Choose Allow in the system prompt. Grain will notice right away.",
+        "waitingWindows": "Turn on microphone access for desktop apps, then come back. Grain will notice right away.",
+        "waitingAccessibility": "Turn on Grain in Accessibility settings, then come back. Grain will notice right away.",
+        "granted": "Microphone access is on",
+        "enableShortcuts": "Enable shortcuts",
+        "shortcutsTitle": "Enable global shortcuts",
+        "shortcutsDescription": "Accessibility access lets Grain start capture and paste text in other apps.",
+        "footerHint": "You can change your microphone in Settings.",
+        "blocked": {
+          "title": "Grain can't hear you",
+          "description": "Microphone access was turned off. Allow it again to keep dictating."
+        },
+        "errors": {
+          "continue": "Microphone setup could not finish. Please try again."
+        },
+        "refresh": "Refresh",
+        "systemDefault": "System default"
+      },
+      "models": {
+        "title": "Choose a speech model",
+        "description": "Models run entirely on this device. Pick one to download; you can switch anytime in Settings.",
+        "needsModel": "Download a model to continue"
+      },
+      "shortcuts": {
+        "title": "Set your dictation shortcut",
+        "description": "Press these keys in any app to start dictating. Click the shortcut to change it.",
+        "settingsNote": "Change this later in Settings → Capture.",
+        "finish": "Open Grain",
+        "finished": "You're all set"
+      },
+      "loading": "Preparing your workspace…",
+      "localNote": "Speech models stay on this device.",
+      "stepCount": "Step {{current}} of {{total}}"
+    },
+    "subtitle": "To get started, choose a transcription model",
+    "recommended": "Recommended",
+    "download": "Download",
+    "downloading": "Downloading...",
+    "customModelDescription": "Not officially supported",
+    "downloadFailed": "Download failed. Please try again.",
+    "modelCard": {
+      "accuracy": "accuracy",
+      "speed": "speed"
+    },
+    "models": {
+      "choose": "Choose a model",
+      "browseCatalogue": "Browse models",
+      "hideCatalogue": "Close model catalogue",
+      "small": {
+        "name": "Whisper Small",
+        "description": "Fast and fairly accurate."
+      },
+      "medium": {
+        "name": "Whisper Medium",
+        "description": "Good accuracy, medium speed"
+      },
+      "turbo": {
+        "name": "Whisper Turbo",
+        "description": "Balanced accuracy and speed."
+      },
+      "large": {
+        "name": "Whisper Large",
+        "description": "Good accuracy, but slow."
+      },
+      "parakeet-tdt-0.6b-v2": {
+        "name": "Parakeet V2",
+        "description": "English only. The best model for English speakers."
+      },
+      "parakeet-tdt-0.6b-v3": {
+        "name": "Parakeet V3",
+        "description": "Fast and accurate"
+      },
+      "moonshine-base": {
+        "name": "Moonshine Base",
+        "description": "Very fast, English only. Handles accents well."
+      },
+      "moonshine-tiny-streaming-en": {
+        "name": "Moonshine V2 Tiny",
+        "description": "Ultra-fast, English only"
+      },
+      "moonshine-small-streaming-en": {
+        "name": "Moonshine V2 Small",
+        "description": "Fast, English only. Good balance of speed and accuracy."
+      },
+      "moonshine-medium-streaming-en": {
+        "name": "Moonshine V2 Medium",
+        "description": "English only. High quality."
+      },
+      "breeze-asr": {
+        "name": "Breeze ASR",
+        "description": "Optimized for Taiwanese Mandarin. Code-switching support."
+      },
+      "sense-voice-int8": {
+        "name": "SenseVoice",
+        "description": "Very fast. Chinese, English, Japanese, Korean, Cantonese."
+      },
+      "gigaam-v3-e2e-ctc": {
+        "name": "GigaAM v3",
+        "description": "Russian speech recognition. Fast and accurate."
+      },
+      "canary-180m-flash": {
+        "name": "Canary 180M Flash",
+        "description": "Very fast. English, German, Spanish, French. Supports translation."
+      },
+      "canary-1b-v2": {
+        "name": "Canary 1B v2",
+        "description": "Accurate multilingual. 25 European languages. Supports translation."
+      },
+      "cohere-int8": {
+        "name": "Cohere",
+        "description": "A large, slower, but very accurate multilingual model."
+      }
+    },
+    "errors": {
+      "loadModels": "Failed to load available models",
+      "downloadModel": "Failed to download model: {{error}}"
+    },
+    "permissions": {
+      "title": "Permissions Required",
+      "description": "Grain needs a couple of permissions to work properly.",
+      "microphone": {
+        "title": "Microphone Access",
+        "description": "Required to hear your voice for transcription."
+      },
+      "accessibility": {
+        "title": "Accessibility Access",
+        "description": "Required to type transcribed text into your applications."
+      },
+      "grant": "Grant Permission",
+      "granted": "Granted",
+      "waiting": "Waiting...",
+      "allGranted": "All set!",
+      "errors": {
+        "checkFailed": "Failed to check permissions. Please try again.",
+        "requestFailed": "Failed to request permission. Please try again."
+      }
+    }
+  },
+  "modelSelector": {
+    "custom": "Custom",
+    "active": "Active",
+    "stateLoaded": "loaded",
+    "stateUnloaded": "unloaded",
+    "switching": "Switching...",
+    "noModelsAvailable": "No models available",
+    "verifying": "Verifying {{modelName}}...",
+    "verifyingGeneric": "Verifying...",
+    "extracting": "Extracting {{modelName}}...",
+    "extractingMultiple": "Extracting {{count}} models...",
+    "extractingGeneric": "Extracting...",
+    "downloading": "Downloading {{percentage}}%",
+    "downloadingMultiple": "Downloading {{count}} models...",
+    "modelReady": "Model Ready",
+    "loading": "Loading {{modelName}}...",
+    "loadingGeneric": "Loading...",
+    "modelError": "Model Error",
+    "modelUnloaded": "Model Unloaded",
+    "noModelDownloadRequired": "No Model - Download Required",
+    "deleteModel": "Delete {{modelName}}",
+    "downloadSpeed": "{{speed}} MB/s",
+    "cancel": "Cancel",
+    "cancelDownload": "Cancel download",
+    "capabilities": {
+      "languageSelection": "Supports multiple input languages",
+      "singleLanguage": "Supports this language only",
+      "multiLanguage": "Multi-language",
+      "languageOnly": "{{language}} Only",
+      "translation": "Can translate to English",
+      "translate": "Translate to English",
+      "supportsFlow": "Supports Flow"
+    }
+  },
+  "settings": {
+    "modelSettings": {
+      "title": "{{model}} Settings",
+      "noSettingsNeeded": "This model works automatically with no configuration needed."
+    },
+    "general": {
+      "title": "General",
+      "description": "Recording shortcuts, capture behaviour, and audio devices.",
+      "groups": {
+        "captureModes": "Capture Modes",
+        "captureModesDesc": "One shortcut per recording mode — pick the keys that start and stop each.",
+        "behaviour": "Recording Behaviour",
+        "behaviourDesc": "How a recording is held and cancelled.",
+        "postProcessing": "AI Post-Processing",
+        "postProcessingDesc": "Clean up and reformat transcripts with a language model.",
+        "input": "Microphone & Input",
+        "inputDesc": "Choose your mic and condition the incoming audio.",
+        "feedback": "Audio Feedback",
+        "feedbackDesc": "Sounds the app plays when recording starts and stops."
+      },
+      "shortcut": {
+        "title": "Grain Shortcuts",
+        "description": "Configure keyboard shortcuts to trigger speech-to-text recording",
+        "loading": "Loading shortcuts...",
+        "none": "No shortcuts configured",
+        "notFound": "Shortcut not found",
+        "pressKeys": "Press keys...",
+        "bindings": {
+          "transcribe": {
+            "name": "Dictation",
+            "description": "Dictate with the selected model. Streaming starts automatically when supported."
+          },
+          "cancel": {
+            "name": "Cancel",
+            "description": "Stop and discard the current recording."
+          },
+          "summon_agent": {
+            "name": "Summon Agent",
+            "description": "Open the AI agent on your selected text — dictate or type an instruction."
+          },
+          "transcribe_send_to_ai": {
+            "name": "AI Dictation",
+            "description": "One key for AI: press it to start an AI dictation, or press it during any dictation to end that one and send it to AI."
+          },
+          "prompt_record": {
+            "name": "Prompt Record",
+            "description": "During dictation, press this key, then speak an AI instruction. Stop dictation with its original shortcut to apply it."
+          }
+        },
+        "errors": {
+          "restore": "Failed to restore original shortcut",
+          "set": "Failed to set shortcut: {{error}}",
+          "reset": "Failed to reset shortcut to original value"
+        }
+      },
+      "language": {
+        "title": "Language",
+        "description": "Select the language for speech recognition. Auto will automatically determine the language, while selecting a specific language can improve accuracy for that language.",
+        "descriptionUnsupported": "Parakeet model automatically detects the language. No manual selection is needed.",
+        "searchPlaceholder": "Search languages...",
+        "noResults": "No languages found",
+        "auto": "Auto"
+      },
+      "pushToTalk": {
+        "label": "Push To Talk",
+        "description": "Hold to record, release to stop"
+      },
+      "preferredLanguages": {
+        "title": "Preferred Languages",
+        "description": "The languages you speak. Grain uses them to recommend models.",
+        "noMatch": "No language matches “{{query}}”",
+        "weak": "No model recognizes {{languages}} well yet."
+      }
+    },
+    "models": {
+      "title": "Models",
+      "changeLanguages": "Change languages",
+      "sections": {
+        "yours": "On this computer",
+        "fits": "For your languages",
+        "untested": "Untested"
+      },
+      "untestedNote": "Not tested with Grain. They may be slower or make more mistakes.",
+      "untestedHidden_one": "{{count}} more model isn’t tuned for dictation. Search to find it.",
+      "untestedHidden_other": "{{count}} more models aren’t tuned for dictation. Search to find one.",
+      "emptyYours": "No models yet. Pick one below: it downloads, then Grain uses it.",
+      "showMore": "Show {{count}} more",
+      "showFewer": "Show fewer",
+      "download": "Download and use",
+      "downloadingThenUse": "{{percent}}% of {{total}}, then switches",
+      "loading": "Loading…",
+      "deleteAsk": "Delete {{name}}? It frees {{size}}.",
+      "deleteAskActive": "Delete {{name}}? Grain can’t transcribe until you pick another.",
+      "cancel": "Cancel",
+      "deleteModel": "Delete {{name}}",
+      "cancelDownload": "Stop downloading {{name}}",
+      "legend": {
+        "open": "How models are graded",
+        "accuracyNote": "For each of your languages: how many words a model got wrong in our test recordings.",
+        "speedNote": {
+          "accelerated": "How long 30 seconds of speech takes to type out on our test laptop’s graphics chip. This computer may differ.",
+          "cpu": "How long 30 seconds of speech takes to type out on our test laptop’s processor. This computer may differ."
+        },
+        "marks": "? hasn’t been measured yet. — doesn’t hear that language."
+      },
+      "rescan": {
+        "label": "Rescan",
+        "tooltip": "Rescan for models added to the models folder or Hugging Face cache outside Grain"
+      }
+    },
+    "sound": {
+      "title": "Sound",
+      "microphone": {
+        "title": "Microphone",
+        "description": "Select your preferred microphone device",
+        "placeholder": "Select microphone...",
+        "loading": "Loading..."
+      },
+      "channel": {
+        "title": "Input Channel",
+        "description": "Select which input channel to record from. Use this if your audio interface has multiple inputs.",
+        "average": "Average all channels",
+        "channel": "Channel {{n}}"
+      },
+      "audioFeedback": {
+        "label": "Audio Feedback",
+        "description": "Play sound when recording starts and stops"
+      },
+      "outputDevice": {
+        "title": "Output Device",
+        "description": "The speakers or headphones for every sound Grain plays: capture chimes and replies read aloud.",
+        "placeholder": "Select output device...",
+        "loading": "Loading..."
+      },
+      "volume": {
+        "title": "Volume",
+        "description": "Adjust the volume of audio feedback sounds"
+      }
+    },
+    "advanced": {
+      "title": "Advanced",
+      "fillerWordRemoval": {
+        "title": "Remove Filler Words",
+        "description": "Removes common hesitation words from transcriptions. Turn off to keep them."
+      },
+      "groups": {
+        "app": "App",
+        "output": "Output",
+        "transcription": "Transcription",
+        "history": "History",
+        "experimental": "Experimental"
+      },
+      "experimentalToggle": {
+        "label": "Experimental Features",
+        "description": "Enable experimental features that are still in development."
+      },
+      "defaultPanel": {
+        "title": "Default Panel on Open",
+        "description": "Choose which panel opens when the app window is shown.",
+        "options": {
+          "settings": "Settings",
+          "quick_panel": "Quick Panel"
+        }
+      },
+      "lazyStreamClose": {
+        "label": "Keep Mic Open Between Transcriptions",
+        "description": "Keeps the microphone stream open for 30 seconds after recording stops, reducing latency for back-to-back transcriptions. May degrade Bluetooth audio quality while active."
+      },
+      "acceleration": {
+        "whisper": {
+          "title": "Whisper Acceleration",
+          "description": "Hardware acceleration for Whisper models. Auto uses GPU if available (Metal on macOS, Vulkan on Windows/Linux)."
+        },
+        "ort": {
+          "title": "ONNX Acceleration",
+          "description": "Hardware acceleration for ONNX models (Parakeet, Canary, Moonshine, etc.). DirectML on Windows is experimental. Models may fail to transcribe."
+        },
+        "gpuDevice": {
+          "title": "GPU Device",
+          "description": "Select which GPU to use for Whisper inference. Auto picks the dedicated GPU.",
+          "auto": "Auto"
+        }
+      },
+      "startHidden": {
+        "label": "Start Hidden",
+        "description": "Launch to system tray without opening the window."
+      },
+      "autostart": {
+        "label": "Launch on Startup",
+        "description": "Automatically start Grain when you log in to your computer."
+      },
+      "showTrayIcon": {
+        "label": "Show Tray Icon",
+        "description": "Display the Grain icon in the system tray."
+      },
+      "agentNotchAutohide": {
+        "label": "Hide the Agent notch",
+        "description": "Keep the notch at the top of the screen out of sight until you move the pointer there. It slides down, and resting on it opens the Agent as usual."
+      },
+      "overlay": {
+        "title": "Pill Position",
+        "description": "Choose whether recording pills appear at the top or bottom of the screen.",
+        "display": {
+          "title": "Recording pill",
+          "description": "None hides the pill in every mode. Compact uses a compact pill in every mode. Live preview shows text only with the Streaming shortcut; Standard stays compact.",
+          "options": {
+            "none": "None",
+            "compact": "Compact",
+            "live": "Live preview"
+          }
+        },
+        "options": {
+          "none": "None",
+          "bottom": "Bottom",
+          "top": "Top",
+          "center": "Center",
+          "minimal": "Minimal",
+          "live": "Live preview"
+        }
+      },
+      "pillAppIcon": {
+        "label": "Show app icon in pill",
+        "description": "Show the icon of the app you're dictating into, in place of the pill's status dot."
+      },
+      "pillCloseButton": {
+        "label": "Hide close button on compact pill",
+        "description": "Remove the close button and its space from compact recording and processing pills. Expanded live previews keep their close button."
+      },
+      "pasteMethod": {
+        "title": "Paste Method",
+        "description": "Choose how text is inserted. Direct: simulates typing via system input. None: skips paste, only updates history/clipboard.",
+        "options": {
+          "clipboard": "Clipboard ({{modifier}}+V)",
+          "clipboardCtrlShiftV": "Clipboard (Ctrl+Shift+V)",
+          "clipboardShiftInsert": "Clipboard (Shift+Insert)",
+          "direct": "Direct",
+          "none": "None",
+          "externalScript": "External Script"
+        },
+        "externalScriptPlaceholder": "/path/to/your/script.sh"
+      },
+      "typingTool": {
+        "title": "Typing Tool",
+        "description": "Choose which Linux typing tool to use for Direct paste method. Auto will automatically detect and use the best available tool for your system.",
+        "options": {
+          "auto": "Auto (Recommended)"
+        }
+      },
+      "clipboardHandling": {
+        "title": "Clipboard Handling",
+        "description": "Don't Modify Clipboard preserves your current clipboard contents after transcription. Copy to Clipboard leaves the transcription result in your clipboard after pasting.",
+        "options": {
+          "dontModify": "Don't Modify Clipboard",
+          "copyToClipboard": "Copy to Clipboard"
+        }
+      },
+      "autoSubmit": {
+        "title": "Auto Submit",
+        "description": "Automatically send the selected key combination after text insertion. Cmd+Enter applies on macOS, while Windows/Linux use Super+Enter.",
+        "options": {
+          "off": "Off",
+          "enter": "Enter",
+          "cmdEnter": "Cmd+Enter",
+          "superEnter": "Super+Enter",
+          "ctrlEnter": "Ctrl+Enter"
+        }
+      },
+      "translateToEnglish": {
+        "label": "Translate to English",
+        "description": "Automatically translate speech from other languages to English during transcription.",
+        "descriptionUnsupported": "Translation is not supported by the {{model}} model."
+      },
+      "modelUnload": {
+        "title": "Unload Model",
+        "description": "Automatically free GPU/CPU memory when the model hasn't been used for the specified time",
+        "options": {
+          "never": "Never",
+          "immediately": "Immediately",
+          "min2": "After 2 minutes",
+          "min5": "After 5 minutes",
+          "min10": "After 10 minutes",
+          "min15": "After 15 minutes",
+          "hour1": "After 1 hour",
+          "sec15": "After 15 seconds (Debug)"
+        }
+      },
+      "customWords": {
+        "title": "Custom Words",
+        "description": "Add words that are often misheard or misspelled during transcription. The system will automatically correct similar-sounding words to match your list.",
+        "placeholder": "Add a word",
+        "add": "Add",
+        "remove": "Remove {{word}}",
+        "duplicate": "\"{{word}}\" already exists"
+      }
+    },
+    "postProcessing": {
+      "title": "Post Process",
+      "hotkey": {
+        "title": "Hotkey"
+      },
+      "api": {
+        "title": "API (OpenAI Compatible)",
+        "provider": {
+          "title": "Provider",
+          "description": "Select an OpenAI-compatible provider."
+        },
+        "appleIntelligence": {
+          "title": "Apple Intelligence",
+          "description": "Runs fully on-device. No API key or network access is required.",
+          "requirements": "Requires an Apple Silicon Mac running macOS Tahoe (26.0) or later. Apple Intelligence must be enabled in System Settings.",
+          "unavailable": "Apple Intelligence is not available on this device. Requires an Apple Silicon Mac running macOS Tahoe (26.0) or later with Apple Intelligence enabled in System Settings."
+        },
+        "baseUrl": {
+          "title": "Base URL",
+          "description": "API base URL for the selected provider. Only the custom provider can be edited.",
+          "placeholder": "https://api.openai.com/v1"
+        },
+        "apiKey": {
+          "title": "API Key",
+          "description": "API key for the selected provider.",
+          "placeholder": "sk-..."
+        },
+        "model": {
+          "title": "Model",
+          "descriptionApple": "Provide an optional numeric token limit or keep the default on-device preset.",
+          "descriptionCustom": "Provide the model identifier expected by your custom endpoint.",
+          "descriptionDefault": "Choose a model exposed by the selected provider.",
+          "placeholderApple": "Apple Intelligence",
+          "placeholderWithOptions": "Search or select a model",
+          "placeholderNoOptions": "Type a model name",
+          "refreshModels": "Refresh models"
+        }
+      },
+      "pool": {
+        "routingTitle": "Routing",
+        "addTitle": "Add provider",
+        "yourProvidersTitle": "Your providers",
+        "selectHintSingle": "Select the provider to use.",
+        "noConfigured": "No API keys added yet. Choose a provider above and add a key.",
+        "emptyPoolWarning": "No providers are enabled for fallback. Select one below.",
+        "setActive": "Use this provider.",
+        "edit": "Edit",
+        "remove": "Remove",
+        "removeConfirm": "Remove provider \"{{name}}\"? Its API key will be deleted.",
+        "add": {
+          "provider": "Provider",
+          "name": "Name (optional)",
+          "baseUrl": "Base URL",
+          "baseUrlPlaceholder": "https://api.example.com/v1",
+          "apiKey": "API Key",
+          "apiKeyPlaceholder": "sk-...",
+          "model": "Model (optional)",
+          "modelPlaceholder": "e.g. gpt-4o-mini",
+          "button": "Add",
+          "keyRequired": "An API key is required.",
+          "baseUrlRequired": "Base URL is required for a custom provider.",
+          "cancel": "Cancel"
+        },
+        "form": {
+          "addTitle": "Add provider",
+          "editTitle": "Edit provider",
+          "label": "Name",
+          "labelPlaceholder": "e.g. My OpenAI key",
+          "labelRequired": "Name is required.",
+          "baseUrl": "Base URL",
+          "baseUrlPlaceholder": "https://api.openai.com/v1",
+          "baseUrlRequired": "Base URL is required.",
+          "model": "Model",
+          "modelPlaceholder": "e.g. gpt-4o-mini",
+          "fetchModels": "Fetch models",
+          "apiKey": "API Key",
+          "apiKeyPlaceholder": "sk-...",
+          "apiKeyKeepPlaceholder": "Leave blank to keep current key",
+          "save": "Save",
+          "cancel": "Cancel",
+          "multiKeyTip": "Add multiple entries for one endpoint with separate keys, then order them for fallback."
+        },
+        "addProvider": "Add provider",
+        "providersTitle": "Providers",
+        "fallback": {
+          "label": "Fallback",
+          "description": "Try enabled providers from top to bottom until one succeeds. When off, use only the selected provider."
+        },
+        "fallbackNoProvider": "Add a provider before enabling fallback.",
+        "fallbackProviderTooltip": "Include this provider in fallback.",
+        "reorder": "Reorder {{name}}. Drag or use Up and Down arrow keys.",
+        "orderStatus": "{{name}} is priority {{position}}.",
+        "saveOrderError": "Could not save provider order. Try again.",
+        "priority": "Priority {{position}}"
+      },
+      "prompts": {
+        "title": "Prompt",
+        "selectedPrompt": {
+          "title": "Selected Prompt",
+          "description": "Select a template for refining transcriptions or create a new one. Use ${output} inside the prompt text to reference the captured transcript."
+        },
+        "noPrompts": "No prompts available",
+        "selectPrompt": "Select a prompt",
+        "createNew": "Create New Prompt",
+        "promptLabel": "Prompt Label",
+        "promptLabelPlaceholder": "Enter prompt name",
+        "promptInstructions": "Prompt Instructions",
+        "promptInstructionsPlaceholder": "Write the instructions to run after transcription. Example: Improve grammar and clarity for the following text: ${output}",
+        "promptTip": "Tip: Use <code>${output}</code> to insert the transcribed text in your prompt.",
+        "updatePrompt": "Update Prompt",
+        "deletePrompt": "Delete Prompt",
+        "createPrompt": "Create Prompt",
+        "cancel": "Cancel",
+        "selectToEdit": "Select a prompt above to view and edit its details.",
+        "createFirst": "Click 'Create New Prompt' above to create your first post-processing prompt.",
+        "yourPrompts": "Your prompts"
+      }
+    },
+    "history": {
+      "title": "History",
+      "openFolder": "Open Recordings Folder",
+      "loading": "Loading history...",
+      "loadError": "History could not be loaded.",
+      "retryLoad": "Try again",
+      "empty": "No transcriptions yet. Start recording to build your history!",
+      "copyToClipboard": "Copy transcription to clipboard",
+      "copied": "Copied",
+      "copyError": "Failed to copy transcription to clipboard.",
+      "save": "Save transcription",
+      "unsave": "Remove from saved",
+      "delete": "Delete entry",
+      "deleteError": "Failed to delete entry. Please try again.",
+      "retranscribe": "Re-transcribe",
+      "retranscribeError": "Failed to re-transcribe. Please try again.",
+      "transcribing": "Transcribing...",
+      "transcriptionFailed": "Transcription failed. You can re-transcribe using the retry icon.",
+      "showProcessed": "PRO",
+      "showTranscription": "TRS",
+      "readMore": "Read more",
+      "readLess": "Show less",
+      "processedTooltip": "Show the AI-processed text",
+      "transcriptionTooltip": "Show the raw transcription"
+    },
+    "debug": {
+      "title": "Debug",
+      "logDirectory": {
+        "title": "Log Directory",
+        "description": "Location where log files are stored"
+      },
+      "logLevel": {
+        "title": "Log Level",
+        "description": "Set the verbosity of logging"
+      },
+      "liveLogs": {
+        "title": "Live Logs",
+        "description": "Stream application logs in real time to diagnose issues without opening the log file. Only logs emitted while this panel is open are shown; respects the Log Level setting above.",
+        "live": "Live",
+        "paused": "Paused",
+        "pause": "Pause",
+        "resume": "Resume",
+        "copied": "Copied",
+        "lineCount": "{{count}} lines",
+        "empty": "Waiting for logs… Entries appear here as the app emits them."
+      },
+      "updateChecks": {
+        "label": "Check for Updates",
+        "description": "Automatically check for new versions of Grain"
+      },
+      "soundTheme": {
+        "label": "Sound Theme",
+        "description": "Choose a sound theme for recording start and stop feedback"
+      },
+      "wordCorrectionThreshold": {
+        "title": "Word Correction Threshold",
+        "description": "Sensitivity for custom word corrections"
+      },
+      "reliablePaste": {
+        "title": "Reliable Paste (Beta)",
+        "description": "Restore the clipboard only after the target app actually reads the transcription, instead of after a fixed delay. Intended to fix old clipboard content being pasted under system load. Requires a clipboard paste method; macOS and Windows only."
+      },
+      "historyLimit": {
+        "title": "History Limit",
+        "description": "Maximum number of history entries to keep",
+        "entries": "entries"
+      },
+      "recordingRetention": {
+        "title": "Auto-Delete Recordings",
+        "description": "Automatically delete old recordings to save space",
+        "never": "Never",
+        "preserveLimit": "Keep latest {{count}}",
+        "days3": "After 3 days",
+        "weeks2": "After 2 weeks",
+        "months3": "After 3 months",
+        "placeholder": "Select retention period..."
+      },
+      "alwaysOnMicrophone": {
+        "label": "Always-On Microphone",
+        "description": "Keep microphone active for faster response"
+      },
+      "clamshellMicrophone": {
+        "title": "Clamshell Microphone",
+        "description": "Microphone to use when laptop lid is closed"
+      },
+      "postProcessingToggle": {
+        "label": "Post Processing",
+        "description": "Enable AI-powered text refinement after transcription"
+      },
+      "muteWhileRecording": {
+        "label": "Mute While Recording",
+        "description": "Mute system audio during recording"
+      },
+      "appendTrailingSpace": {
+        "label": "Append Trailing Space",
+        "description": "Add a space after pasted transcription"
+      },
+      "keyboardImplementation": {
+        "title": "Keyboard Implementation",
+        "description": "Choose the keyboard shortcut backend.",
+        "bindingsReset": "Keyboard shortcuts were incompatible and reset to defaults"
+      },
+      "paths": {
+        "appData": "App Data:",
+        "models": "Models:",
+        "settings": "Settings:"
+      },
+      "pasteDelay": {
+        "title": "Paste Delay (Before)",
+        "description": "Delay (in milliseconds) after copying text, before sending the paste keystroke. Increase if nothing gets pasted."
+      },
+      "pasteDelayAfter": {
+        "title": "Paste Delay (After)",
+        "description": "Delay (in milliseconds) after the paste keystroke, before restoring your previous clipboard. Increase if your old clipboard content is being pasted instead of the transcription."
+      },
+      "recordingBuffer": {
+        "title": "Extra Recording Buffer",
+        "description": "Extra time (in milliseconds) to keep recording after you release the key, to capture trailing audio. 0 = no extra buffer."
+      }
+    },
+    "about": {
+      "title": "About",
+      "version": {
+        "title": "Version",
+        "description": "Current version of Grain"
+      },
+      "appDataDirectory": {
+        "title": "App Data Directory",
+        "description": "Location where Grain stores its data"
+      },
+      "sourceCode": {
+        "title": "Source Code",
+        "description": "View source code and contribute",
+        "button": "View on GitHub"
+      },
+      "supportDevelopment": {
+        "title": "Support Development",
+        "description": "Help us continue building Grain",
+        "button": "Donate"
+      },
+      "acknowledgments": {
+        "title": "Acknowledgments",
+        "handy": {
+          "title": "Handy",
+          "description": "An open-source AI assisted speech-to-text application",
+          "details": "Grain is proudly built upon the foundation of Handy. A special thanks to CJ Pais and contributors for their incredible work."
+        },
+        "whisper": {
+          "title": "Whisper.cpp",
+          "description": "High-performance inference of OpenAI's Whisper automatic speech recognition model",
+          "details": "Grain uses Whisper.cpp for fast, local speech-to-text processing. Thanks to the amazing work by Georgi Gerganov and contributors."
+        }
+      }
+    },
+    "experimentations": {
+      "snippets": {
+        "title": "Snippets",
+        "description": "Say a trigger phrase while dictating and Grain replaces it with your saved text — a link, an address, or a whole paragraph. Matching ignores case and punctuation.",
+        "triggerLabel": "When I say",
+        "replacementLabel": "Grain types",
+        "examplesLabel": "Start from",
+        "triggerPlaceholder": "Trigger phrase (e.g. grain github repo)",
+        "replacementPlaceholder": "Replacement text — a link, address, or paragraph",
+        "add": "Add snippet",
+        "update": "Save changes",
+        "cancel": "Cancel",
+        "edit": "Edit snippet",
+        "delete": "Delete snippet",
+        "toggle": "Enable or disable this snippet",
+        "duplicate": "A snippet with the trigger \"{{trigger}}\" already exists",
+        "empty": "No snippets yet. Add your first one above."
+      }
+    }
+  },
+  "footer": {
+    "downloadingModel": "Downloading {{model}}...",
+    "checkingUpdates": "Checking for updates...",
+    "updateAvailable": "Update available: {{version}}",
+    "updateAvailableShort": "Update available",
+    "upToDate": "Up to date",
+    "downloadUpdate": "Download Update",
+    "restart": "Restart",
+    "updateCheckingDisabled": "Update Checking Disabled",
+    "downloading": "Downloading... {{progress}}%",
+    "installing": "Installing...",
+    "preparing": "Preparing...",
+    "checkForUpdates": "Check for updates",
+    "portableUpdateTitle": "Manual update required",
+    "portableUpdateMessage": "Portable installs cannot be updated automatically. To update: download the latest NSIS installer from GitHub Releases, install it to the same folder, then copy your Data/ folder (settings, models, recordings) from the old version to the new one.",
+    "portableUpdateButton": "Open GitHub Releases"
+  },
+  "common": {
+    "loading": "Loading...",
+    "save": "Save",
+    "cancel": "Cancel",
+    "reset": "Reset",
+    "add": "Add",
+    "remove": "Remove",
+    "delete": "Delete",
+    "edit": "Edit",
+    "create": "Create",
+    "update": "Update",
+    "close": "Close",
+    "open": "Open",
+    "copy": "Copy",
+    "clear": "Clear",
+    "default": "Default",
+    "enabled": "Enabled",
+    "disabled": "Disabled",
+    "on": "On",
+    "off": "Off",
+    "yes": "Yes",
+    "no": "No",
+    "noOptionsFound": "No options found"
+  },
+  "accessibility": {
+    "permissionsRequired": "Accessibility Permissions Required",
+    "permissionsDescription": "Grain needs accessibility permissions to type transcribed text.",
+    "openSettings": "Open System Settings",
+    "dismiss": "Dismiss"
+  },
+  "errors": {
+    "loadDirectory": "Error loading directory: {{error}}",
+    "micPermissionDeniedTitle": "Microphone Access Denied",
+    "micPermissionDenied": {
+      "generic": "Microphone access was denied by the operating system. Please grant microphone permission in your system settings.",
+      "windows": "Enable microphone access in Settings → Privacy & security → Microphone (including desktop app access).",
+      "macos": "Grant microphone access in System Settings → Privacy & Security → Microphone.",
+      "linux": "Grant microphone access in your system's sound or privacy settings."
+    },
+    "noInputDeviceTitle": "No Microphone Found",
+    "noInputDevice": "No audio input device was detected. Please connect a microphone or headset and try again.",
+    "recordingFailed": "Failed to start recording: {{error}}",
+    "modelLoadFailed": "Failed to load model: {{model}}",
+    "modelLoadFailedUnknown": "unknown model",
+    "pasteFailedTitle": "Failed to Paste Text",
+    "pasteFailed": "Text could not be pasted into the active application.",
+    "microphoneSilentTitle": "Microphone Is Silent",
+    "recordingFailedTitle": "Failed to Start Recording",
+    "modelLoadFailedTitle": "Failed to Load Model",
+    "noModelSelectedTitle": "No Model Selected",
+    "pasteBlockedElevatedTitle": "Can't Paste into Admin Apps",
+    "postProcessFailedTitle": "Pasted Without Post-Processing",
+    "filePostProcessFailedTitle": "Transcribed Without Post-Processing",
+    "fileTranscriptionFailedTitle": "File Transcription Failed",
+    "transcriptionFailedTitle": "Transcription Failed"
+  },
+  "appLanguage": {
+    "title": "Application Language",
+    "description": "Change the language of the Grain interface"
+  },
+  "ui2": {
+    "brand": "GRAIN",
+    "workspace": "LOCAL TRANSCRIPTION",
+    "navigation": "Primary navigation",
+    "unavailable": "This area remains in the current interface during migration",
+    "demo": "Preview data",
+    "presentational": "Presentational",
+    "nav": {
+      "overview": "Overview",
+      "history": "History",
+      "settings": "Settings",
+      "extensions": "Extensions",
+      "about": "About"
+    },
+    "theme": {
+      "system": "System theme",
+      "light": "Light theme",
+      "dark": "Dark theme"
+    },
+    "model": {
+      "checking": "Checking model",
+      "ready": "Ready locally",
+      "local": "On-device model"
+    },
+    "overview": {
+      "eyebrow": "Workspace 01",
+      "title": "Overview",
+      "local": "Local transcription is ready",
+      "heroTitle": "Your words, held close.",
+      "heroBody": "Grain turns speech into text on this device. This calm preview is intentionally static while the new workspace is assembled around the proven transcription engine.",
+      "previewLabel": "Presentational transcription details",
+      "previewTime": "00:18 sample",
+      "previewMode": "On-device processing",
+      "utilitiesEyebrow": "At a glance",
+      "utilities": "Local workspace",
+      "postProcessing": "Text refinement",
+      "postProcessingBody": "Optional cleanup after transcription",
+      "archive": "Recording archive",
+      "archiveBody": "Searchable transcripts and source audio",
+      "ready": "Ready",
+      "localOnly": "Local only",
+      "private": "Private",
+      "recentEyebrow": "Sample",
+      "recent": "Recent transcript",
+      "sampleTranscript": "The next version should feel quieter, more deliberate, and still get out of the way the moment someone starts speaking.",
+      "sampleSource": "DESIGN NOTE",
+      "sampleTime": "09:42"
+    },
+    "history": {
+      "eyebrow": "Archive 03",
+      "filterByDate": "Filter history by date",
+      "loadOlderDates": "Load older dates",
+      "noTranscriptsForDate": "No matching transcriptions for this date",
+      "filters": {
+        "all": "All",
+        "today": "Today",
+        "yesterday": "Yesterday",
+        "processed": "AI processed",
+        "unprocessed": "Unprocessed"
+      },
+      "aiFailedOriginalShown": "AI unavailable · Original shown",
+      "noProcessedInView": "Nothing in view was AI processed"
+    },
+    "settings": {
+      "title": "Settings",
+      "indexEyebrow": "Preferences",
+      "navigation": "Settings sections",
+      "eyebrow": "Configuration",
+      "localState": "Stored locally",
+      "loading": "Loading settings",
+      "grainModel": {
+        "notDownloaded": "Not downloaded · {{size}}",
+        "downloading": "Downloading, {{percent}}%",
+        "onDisk": "{{size}} on disk",
+        "download": "Download",
+        "cancel": "Cancel",
+        "delete": "Delete"
+      },
+      "ai": {
+        "dictationCleanup": "Dictation cleanup"
+      },
+      "agent": {
+        "group": "Agent",
+        "enabled": "Enable Agent",
+        "enabledDescription": "Use the Agent shortcut to speak a request.",
+        "screenImage": "See my screen",
+        "screenImageDescription": "Send an image of the active window to the selected AI model when you summon Agent. Grain keeps it only for the conversation.",
+        "talkBack": "Read replies aloud",
+        "talkBackDescription": "Agent speaks its replies with an on-device voice. The first time, Grain downloads the 65 MB voice; replies are read aloud once it finishes.",
+        "compactVoice": "Compact spoken replies",
+        "compactVoiceDescription": "While a reply is read aloud, the notch stays small with a blue bar instead of opening. Hover or click it to read the reply; it closes when the voice ends.",
+        "voice": "Voice",
+        "voiceModel": "Voice model",
+        "voiceDescription": "The voice that reads replies aloud. A new voice downloads the first time you pick it (a quarter of a megabyte), then says a short hello so you can hear it.",
+        "voiceAccent": { "us": "American", "gb": "British" },
+        "voiceGender": { "female": "Female", "male": "Male" },
+        "dynamicUi": "Dynamic UI",
+        "dynamicUiDescription": "Replies can come with an interactive view, like a weather card or a list of places, that opens in the notch. Turn it off for plain chat replies that use fewer tokens. Applies from the next reply, even mid-chat.",
+        "polishedUi": "Polished UI",
+        "polishedUiDescription": "Asks the AI to properly design every view instead of the bare minimum. Uses a few more tokens per reply."
+      },
+      "sections": {
+        "capture": {
+          "label": "Transcription",
+          "description": "Models, recording shortcuts and capture behavior."
+        },
+        "audio": {
+          "label": "Audio",
+          "description": "The microphone Grain listens to, and the sounds it plays back to you."
+        },
+        "output": {
+          "label": "Output",
+          "description": "How a finished transcript reaches the app in front of you."
+        },
+        "application": {
+          "label": "Application",
+          "description": "Appearance, startup, the tray, what Grain keeps on disk, and experiments."
+        },
+        "ai": {
+          "label": "AI",
+          "description": "Dictation cleanup, Agent shortcuts and reply settings."
+        },
+        "post-processing": {
+          "label": "Post-processing",
+          "description": "Provider fallback and prompts for refining completed transcriptions."
+        },
+        "debug": {
+          "label": "Debug",
+          "description": "Diagnostics, update checks, timing thresholds, microphone behavior, and live logs."
+        },
+        "about": {
+          "label": "About",
+          "description": "Application language, version, on-disk locations and the projects Grain is built on."
+        }
+      },
+      "groups": {
+        "recording": "Holding a recording",
+        "recordingInfo": "Whether a capture is held down or toggled, and how one is cancelled part-way through.",
+        "input": "Microphone",
+        "inputInfo": "The microphone and input channel Grain records from.",
+        "output": "Speakers",
+        "outputInfo": "Where Grain plays every sound it makes: capture chimes and replies read aloud.",
+        "feedback": "Sound feedback",
+        "feedbackInfo": "The chimes Grain plays when a capture starts and finishes.",
+        "insertion": "Text insertion",
+        "insertionInfo": "How the finished transcript reaches the app you are in — pasted, typed, or placed on the clipboard.",
+        "corrections": "Spoken corrections",
+        "correctionsInfo": "Phrases you can say mid-dictation to change what Grain has already heard.",
+        "appearance": "Appearance",
+        "appearanceInfo": "The colour scheme, the panel Grain opens on, and whether the recording overlay is shown.",
+        "system": "Startup and tray",
+        "systemInfo": "Whether Grain launches with your computer, how it starts, and whether it appears in the system tray.",
+        "storage": "History and storage",
+        "storageInfo": "How much transcription history Grain keeps, and how long recordings are held on disk.",
+        "experimental": "Experiments",
+        "experimentalInfo": "Unfinished features and low-level overrides. They can change or be removed without notice."
+      },
+      "scrapThat": {
+        "title": "\"Scrap that\" voice reset",
+        "description": "Say \"scrap that\" mid-dictation to discard everything before it and start the transcript fresh from that point. Works in every mode; in live streaming the expanded pill collapses back to the compact capsule until you speak again. Off costs nothing."
+      },
+      "pasteCatch": {
+        "title": "Recover missed text insertion",
+        "description": "If Grain can’t insert a transcript, it offers to copy it. The transcript is copied after a short countdown unless you decline.",
+        "descriptionLinux": "If text insertion fails, Grain offers to copy the transcript. The clipboard changes when you choose Copy."
+      }
+    },
+    "appearance": {
+      "title": "Appearance",
+      "description": "Follow the operating system, or hold Grain to a fixed light or dark scheme. Every Grain surface — window, pill and extension cards — uses this one setting.",
+      "modes": {
+        "system": "System",
+        "light": "Light",
+        "dark": "Dark"
+      }
+    },
+    "capture": {
+      "group": "Configure",
+      "ai": {
+        "group": "AI processing",
+        "always": {
+          "title": "Send every capture to AI",
+          "description": "Every capture is post-processed, whichever key started it."
+        },
+        "end": {
+          "title": "Finish with AI",
+          "description": "Press the AI shortcut during a capture to end it and send the transcript to AI. Off means the AI shortcut only ever starts a capture."
+        }
+      }
+    },
+    "meet": {
+      "name": "Recall",
+      "subtitle": "Capture meetings with your microphone or system audio. Replay recordings and turn them into searchable transcripts whenever you’re ready.",
+      "processFailed": "Transcription failed.",
+      "studio": {
+        "label": "Recording controls",
+        "start": "Start recording",
+        "starting": "Starting…",
+        "stop": "Stop recording",
+        "pause": "Pause",
+        "resume": "Resume",
+        "pauseLabel": "Pause recording",
+        "resumeLabel": "Resume recording"
+      },
+      "sources": {
+        "label": "Recording sources",
+        "microphone": "Microphone",
+        "microphoneDevice": "Choose microphone",
+        "systemAudio": "System audio",
+        "systemAudioDevice": "Choose system audio device",
+        "followDefault": "System default",
+        "followDefaultNamed": "System default ({{name}})",
+        "disconnected": "Disconnected device",
+        "turnOn": "Turn on {{source}}",
+        "turnOff": "Turn off {{source}}",
+        "systemUnavailable": "System audio is unavailable on this platform",
+        "keepOne": "Keep at least one source on"
+      },
+      "live": {
+        "label": "Recording in progress",
+        "recording": "Recording · transcribed on this device after you stop",
+        "mute": "Mute {{source}}",
+        "unmute": "Unmute {{source}}"
+      },
+      "speakerModel": {
+        "body": "Labelling who spoke needs a one-time 106 MB download. Recording works without it.",
+        "download": "Download",
+        "downloading": "Downloading speaker model, {{percent}}%",
+        "ready": "Speaker model installed"
+      },
+      "tabs": {
+        "label": "Meeting views",
+        "transcript": "Transcript",
+        "summary": "Summary",
+        "needsTranscript": "Transcribe this recording to use this view."
+      },
+      "ai": {
+        "requiredTitle": "Connect an AI provider",
+        "requiredBody": "Summaries use the AI provider you set up for cleanup. Add one with a model in AI settings.",
+        "openSettings": "Open AI settings"
+      },
+      "summary": {
+        "emptyTitle": "No summary yet",
+        "emptyBody": "Let Grain read the transcript and write the notes: what was said, what was decided and who said what.",
+        "write": "Write summary",
+        "rewrite": "Rewrite",
+        "writing": "Writing the summary…",
+        "writingBody": "This takes a few seconds for a short meeting and longer for a long one.",
+        "written": "Written {{time}}",
+        "stale": "From an earlier transcript",
+        "copy": "Copy summary",
+        "copied": "Summary copied",
+        "automatic": "Write summaries automatically in Recall settings"
+      },
+      "settings": {
+        "title": "Recall settings",
+        "subtitle": "Choose what Recall does on its own after a meeting.",
+        "autoTranscribe": "Transcribe when I stop",
+        "autoTranscribeDescription": "Start transcribing the moment a meeting ends, instead of waiting for you to press Transcribe.",
+        "autoSummary": "Auto summary",
+        "autoSummaryDescription": "Write a summary of every meeting as soon as it is transcribed, using your AI provider.",
+        "autoTitle": "Auto title",
+        "autoTitleDescription": "Name new meetings from what was said. Only replaces the default title, never one you chose.",
+        "speakerModel": "Speaker detection model",
+        "aiMissing": "No AI provider is set up yet, so these have nothing to run on.",
+        "mcp": {
+          "title": "AI apps",
+          "info": "Connects Recall to apps like Claude through MCP. Grain runs nothing in the background for this: an app starts Recall's reader only while it uses it. Grain's own Agent has a separate switch in Extensions > Grain Recall.",
+          "enable": "Use your meetings in AI apps",
+          "enableDescription": "Lets apps you connect below search and read your meeting transcripts and summaries. What they read is sent to that app's AI provider. Turning this off disconnects them all.",
+          "other": "Other apps",
+          "otherDescription": "Paste this into any app that supports MCP servers.",
+          "copySetup": "Copy setup",
+          "copied": "Copied",
+          "connect": "Connect",
+          "disconnect": "Disconnect",
+          "update": "Update",
+          "working": "Working…",
+          "restartNote": "Restart an app after connecting it so it picks up Recall.",
+          "missingServer": "Recall's MCP reader is missing from this Grain install, so apps can't be connected. Reinstall Grain to restore it.",
+          "state": {
+            "not_installed": "Not found on this computer",
+            "not_connected": "Not connected",
+            "connected": "Connected",
+            "needs_update": "Set up for an older Grain location",
+            "unreadable": "Its settings file has comments or errors, so Grain won't edit it. Use Copy setup instead."
+          }
+        }
+      },
+      "list": {
+        "heading": "Recordings",
+        "search": "Search recordings",
+        "openSearch": "Search recordings",
+        "closeSearch": "Close search",
+        "noMatches": "No recordings match your search.",
+        "loading": "Loading recordings…",
+        "loadError": "Recordings could not be loaded.",
+        "retry": "Try again",
+        "emptyTitle": "No recordings yet",
+        "empty": "Start a recording to see it here.",
+        "today": "Today",
+        "yesterday": "Yesterday",
+        "speakers_one": "{{count}} speaker",
+        "speakers_other": "{{count}} speakers",
+        "state": {
+          "recording": "Recording now…",
+          "processing": "Transcribing…",
+          "transcribed": "Transcribed"
+        }
+      },
+      "player": {
+        "label": "Playback",
+        "play": "Play",
+        "pause": "Pause",
+        "back": "Back 10 seconds",
+        "forward": "Forward 10 seconds",
+        "position": "Playback position",
+        "speed": "Playback speed {{rate}}×",
+        "failed": "This recording could not be played."
+      },
+      "detail": {
+        "back": "Recordings",
+        "backToRecorder": "Back to the recorder",
+        "missing": "This recording no longer exists.",
+        "editTitle": "Edit meeting title",
+        "meetingTitle": "Meeting title",
+        "process": "Transcribe",
+        "reprocess": "Transcribe again",
+        "cancel": "Cancel",
+        "copy": "Copy transcript",
+        "copied": "Transcript copied",
+        "delete": "Delete recording",
+        "deleteConfirm": "Delete this recording? Its audio and transcripts are removed permanently.",
+        "search": "Search the transcript",
+        "speakers": "Speakers",
+        "details": "Recording details",
+        "duration": "Duration",
+        "recordedAt": "Recorded",
+        "recordedWith": "Recorded with",
+        "noMatches": "Nothing in this transcript matches.",
+        "noSpeech": "No speech was found in this recording.",
+        "loading": "Loading transcript…",
+        "noTranscriptTitle": "Not transcribed yet",
+        "noTranscript": "Turn this recording into a searchable transcript on this device.",
+        "recordingTitle": "Still recording",
+        "recordingBody": "The transcript appears here after you stop and transcribe.",
+        "unknownSpeaker": "Unknown speaker",
+        "playFrom": "Play from {{time}}",
+        "progress": "Transcription progress"
+      },
+      "steps": {
+        "Preparing": "Prepare audio",
+        "IdentifyingSpeakers": "Find speakers",
+        "Transcribing": "Transcribe",
+        "Publishing": "Save"
+      },
+      "stage": {
+        "Preparing": "Preparing audio…",
+        "IdentifyingSpeakers": "Identifying speakers…",
+        "Transcribing": "Transcribing…",
+        "Publishing": "Saving transcript…"
+      },
+      "status": {
+        "empty": "A track has no audio.",
+        "speakersUnavailable": "Speakers could not be identified; the text is shown without them.",
+        "failed": "A track could not be transcribed: {{reason}}"
+      }
+    }
+  },
+  "clipboardOffer": {
+    "title": "Copy to clipboard?",
+    "accept": "Copy to clipboard",
+    "decline": "Don’t copy",
+    "error": "Couldn’t copy the transcript"
+  },
+  "dictionarySuggestion": {
+    "learn": "Learn from edits",
+    "description": "Suggests adding edited words to your dictionary. Suggestions are saved unless you decline.",
+    "title": "Add to dictionary?",
+    "accept": "Add to dictionary",
+    "dismiss": "Don’t save",
+    "error": "Couldn’t save this word"
+  },
+  "overlay": {
+    "askFollowup": "Ask follow-up",
+    "transcribing": "Transcribing...",
+    "processing": "Processing..."
+  },
+  "handySync": {
+    "apiFormat": "API format",
+    "vadTitle": "Voice activity detector",
+    "vadEnabledTitle": "Voice activity detection",
+    "vadEnabledDescription": "Filter non-speech audio in Standard and Streaming recordings. Changes apply to the next recording. Flow keeps continuous audio; long-recording chunking has its own setting.",
+    "vadDescription": "Choose how Grain filters silence and finds pauses in long recordings.",
+    "chunkingTitle": "Chunk long recordings",
+    "chunkingDescription": "Split long recordings at pauses to keep recognition accurate. Individual chunks can introduce sentence breaks. Streaming, Flow and models with native long-form support keep their own decoding.",
+    "chineseTitle": "Chinese output script",
+    "chineseDescription": "Choose Simplified or Traditional Chinese independently of the spoken language. Other languages are unchanged.",
+    "asTranscribed": "As transcribed",
+    "simplified": "Simplified",
+    "traditional": "Traditional",
+    "loadingModel": "Loading model…"
+  },
+  "modelTable": {
+    "languages": "Languages",
+    "tags": {
+      "preview": "Live preview",
+      "previewTitle": "Shows your words in the Live overlay while you talk, then types them when you stop",
+      "translate": "Translates",
+      "translateTitle": "Can turn what you say into English text. Turn it on in settings"
+    },
+    "rubric": {
+      "gradeTitle": "{{language}} accuracy: {{grade}}",
+      "accuracyTitle": "{{language}} accuracy",
+      "overallTitle": "Accuracy in your languages: {{grade}}",
+      "overall": "Accuracy in your languages",
+      "meaning": {
+        "A": "Very few mistakes: your words usually come out as you said them",
+        "B": "Some mistakes: expect to fix a word here and there",
+        "C": "Frequent mistakes: some details may get lost",
+        "D": "Many mistakes: expect to check and correct what it types",
+        "F": "Often unclear: much of what you say may come out wrong"
+      },
+      "unsupported": "This model doesn't understand {{language}}, so it can't type it",
+      "unrated": "This model understands {{language}}, but we haven't measured how well yet",
+      "under": "under {{max}}%",
+      "between": "{{min}} to {{max}}%",
+      "over": "{{min}}% or more",
+      "speedTitle": "Speed: {{speed}}",
+      "speedName": {
+        "0": "Very slow",
+        "1": "Slow",
+        "2": "Moderate",
+        "3": "Fast",
+        "4": "Very fast"
+      },
+      "speedMeaning": {
+        "0": "Your words appear after a long wait",
+        "1": "Your words appear after a wait",
+        "2": "Your words appear after a short wait",
+        "3": "Your words appear almost right away",
+        "4": "Your words appear right away"
+      },
+      "speedPreview": "{{meaning}}, with a live preview while you talk",
+      "untimed": "We haven't measured how fast it is yet",
+      "underSeconds": "under {{max}} s",
+      "betweenSeconds": "{{min}} to {{max}} s",
+      "overSeconds": "{{min}} s or more"
+    },
+    "roles": {
+      "recommended": "Recommended",
+      "faster": "Faster",
+      "accurate": "More accurate",
+      "fromAll": "From all models"
+    },
+    "speed": "Speed",
+    "size": "Size",
+    "accuracy": "Accuracy",
+    "search": "Search models",
+    "allLabel": "Speech models",
+    "noMatch": "Nothing matches “{{query}}”. Try a language, or a family like Whisper or Parakeet",
+    "noFilterMatch": "No models match these filters",
+    "speedUntested": "Speed not measured yet",
+    "speedWords": {
+      "0": "Very slow, words appear after a long wait",
+      "1": "Slow, words appear after a wait",
+      "2": "Moderate, words appear after a short wait",
+      "3": "Fast, words appear almost right away",
+      "4": "Very fast, words appear right away"
+    },
+    "speedWordsPreview": {
+      "0": "Very slow, with a live preview while you talk",
+      "1": "Slow, with a live preview while you talk",
+      "2": "Moderate, with a live preview while you talk",
+      "3": "Fast, with a live preview while you talk",
+      "4": "Very fast, with a live preview while you talk"
+    },
+    "missingLanguage": "Missing a language",
+    "allLanguages": "All",
+    "downloadingLine": "Downloading {{percent}}% of {{total}}",
+    "customLine": "Added from your models folder. Not graded.",
+    "legacyLine": "An older download. Not graded."
+  },
+  "languagePicker": {
+    "search": "Search languages",
+    "addAnother": "Add another",
+    "remove": "Remove {{language}}",
+    "alreadyAdded_one": "{{languages}} is already added.",
+    "alreadyAdded_other": "{{languages}} are already added."
+  }
+}

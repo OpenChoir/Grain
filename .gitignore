@@ -1,0 +1,115 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+package-lock.json
+
+node_modules
+dist
+dist-ssr
+*.local
+*.local.*
+
+# Editor directories and files
+.vscode/
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Agents / IDEs
+.claude/
+.claudeignore
+.cursor/
+.cursorrules
+.gemini/
+.coder/
+.kiro/
+.qoder/
+.mcp.json
+.opencode.json
+.windsurfrules
+QODER.md
+agent_logs.db
+agent_logs.db-journal
+temp_*.rs
+
+/target/
+recording_*
+.crush/
+
+# Playwright
+playwright-report/
+test-results/
+blob-report/
+
+.direnv
+.envrc
+
+# Nix build output
+result
+
+# Grain workspace artifacts
+/target
+/models/
+
+# [GRAIN] machine-local build config (short target-dir for whisper MAX_PATH)
+.cargo/config.toml
+src-tauri/.cargo/
+# Added by code-review-graph
+.code-review-graph/
+
+# [GRAIN] Updater signing keys — NEVER commit these. The real keypair lives
+# outside the repo (~/.grain-keys); these patterns are a safety net.
+.grain-keys/
+*.updater.key
+*.updater.key.pub
+*.updater.key.password
+grain.updater.key*
+
+# Keep private keys out of source control, including files from retired tooling.
+registry-keys/
+production-keys/
+*.key
+
+# Reference projects
+Refrence/
+
+# Python bytecode (scripts/)
+__pycache__/
+*.pyc
+
+# Keep local drafts out of Git. Maintained references and CI release notes are versioned.
+/docs/*
+!/docs/ARCHITECTURE.md
+!/docs/BUILD.md
+!/docs/TRANSCRIBE-CPP-FORK.md
+!/docs/images/
+!/docs/releases/
+!/docs/troubleshooting/
+
+# Persistent Agent harness definitions are versioned; builds/runs are disposable.
+/tests/agent-harness/.build/
+/tests/agent-harness/.runs/
+
+# Keep separately cloned publisher checkouts out of this repository.
+grain-extensions/
+# transcribe.cpp source fork: independent repository, co-located for development.
+/native/transcribe.cpp/
+# Python bytecode (scripts/)
+__pycache__/
+
+# Website repository (separate git repo)
+website/
+
+# Standalone Grain Pilot MCP repository (separate git repo)
+/grain-pilot/
+

@@ -1,0 +1,36 @@
+# Dependencies
+node_modules
+bun.lock
+package-lock.json
+
+# Build outputs
+dist
+target
+*.bundle.*
+
+# Tauri
+src-tauri/target
+src-tauri/gen
+
+# Generated files
+#
+# tauri-specta rewrites this on every debug run, so formatting it produces churn
+# against the next regeneration. It also breaks `scripts/ui_parity.py`, which
+# reads command names out of it to decide whether a setting is reachable —
+# reformatted, the extraction misses and settings that ARE surfaced start
+# failing the gate.
+#
+# The path moved with the frontend (`src/` -> `src/app/`, 2026-08-02) and this
+# line did not, so `bun run format` had been reformatting it ever since.
+src/app/bindings.ts
+
+# Byte-owned catalogue and serialized/signature fixtures: their producers and
+# protocol tests own formatting, so a formatter must not rewrite the payloads.
+src-tauri/src/handy/catalog/catalog.json
+crates/grain-core/seed/*.json
+crates/grain-core/tests/fixtures/**/*.json
+src-tauri/tests/fixtures/**/*.json
+
+# Misc
+.DS_Store
+*.log

@@ -1,0 +1,2086 @@
+html[data-window="agent-panel"],
+html[data-window="agent-panel"] body {
+  margin: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+/* Tokens live on the root so popovers floating outside the shell (the Recall
+   device menu) share them. */
+.agent-panel-root {
+  --agc-bg: #0a0a0e;
+  --agc-raise: #ffffff0b;
+  --agc-ink: #f4f3f8;
+  --agc-muted: #a4a3b4;
+  --agc-faint: #6f6e80;
+  /* Monochrome: one light gray, in three strengths. */
+  --agc-light: #e6e6ec;
+  --agc-mid: #9d9da8;
+  --agc-dim: #5d5d68;
+  --agc-fill: linear-gradient(to bottom, #f4f4f7, #cfcfd6);
+  --agc-fade: #ffffff1f;
+  --notch-line: #ffffff1c;
+  --notch-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  /* NOTCH_GROW in agent.rs and the grown timer in AgentPanel wait for this. */
+  --notch-grow: 420ms;
+  /* NOTCH_CLOSE in agent.rs (340ms) gives this 250ms retract full clearance. */
+  --notch-close: 250ms;
+  --notch-reply-header: 34px;
+  /* The chat shell's default (CHAT_SIZE in AgentPanel.tsx); the shell sets
+     the user's dragged size inline. The window is larger (room for the
+     Canvas max) and clipped to the shell. */
+  --chat-w: 600px;
+  --chat-h: 360px;
+  /* The resting sliver (BASE in grain_notch_sliver.rs). */
+  --notch-sliver: #030305;
+  /* The hairline edge, drawn inside the shell so it takes no layout space:
+     the compact header then spans the full visible height and its dot sits
+     exactly in the middle. */
+  --notch-edge:
+    inset 1px 0 0 var(--notch-line), inset -1px 0 0 var(--notch-line),
+    inset 0 -1px 0 var(--notch-line);
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: transparent;
+  color-scheme: dark;
+  -webkit-font-smoothing: antialiased;
+  /* On the root so popovers floating outside the shell use it too. */
+  font-family: "IBM Plex Sans Variable", "Segoe UI", system-ui, sans-serif;
+}
+
+/* The notch: one near-black shell fused to the top edge of the screen. It is
+   compact while capturing and grows, as the same element, into the reply. */
+.agent-notch {
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(300px, 100vw);
+  height: min(24px, 100vh);
+  margin-inline: auto;
+  overflow: hidden;
+  isolation: isolate;
+  color: var(--agc-ink);
+  background: var(--agc-bg);
+  box-shadow: var(--notch-edge);
+  border-radius: 0 0 12px 12px;
+  transition:
+    width var(--notch-grow) var(--notch-ease),
+    height var(--notch-grow) var(--notch-ease),
+    border-radius var(--notch-grow) var(--notch-ease),
+    background-color var(--notch-grow) ease,
+    box-shadow var(--notch-grow) ease;
+}
+
+/* A single light-gray fade rising from the shell's bottom edge. It is sized
+   by the shell, so it rides the edge down as the notch grows and settles as a
+   low light under the composer. Static: no layer of its own to re-raster. */
+.agent-notch::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(to top, var(--agc-fade), transparent 75%);
+  transition: opacity var(--notch-grow) ease;
+}
+
+.agent-notch.is-reply {
+  width: min(var(--fit-w, var(--chat-w)), 100vw);
+  height: min(var(--fit-h, var(--chat-h)), 100vh);
+  border-radius: 0 0 22px 22px;
+}
+
+.agent-notch.is-reply::before {
+  opacity: 0.75;
+}
+
+/* Recall and an open view need less room than the chat: the same shell
+   settles to their size. */
+.agent-notch.is-reply.is-fit {
+  width: min(var(--fit-w), 100vw);
+  height: min(var(--fit-h), 100vh);
+  border-radius: 0 0 18px 18px;
+}
+
+/* Entering: the shell first paints as the resting sliver (the native one in
+   grain_notch_sliver.rs) and grows out of it — a summon to the compact
+   status, a hand-open straight to full size. Its content fades in after. */
+.agent-notch.is-entering {
+  width: min(120px, 100vw);
+  height: min(6px, 100vh);
+  background: var(--notch-sliver);
+  box-shadow: none;
+  border-radius: 0 0 6px 6px;
+}
+
+.agent-notch.is-entering::before,
+.agent-notch[data-phase="working"]::before,
+.agent-notch[data-phase="speaking"]::before,
+.agent-notch.is-closing::before {
+  opacity: 0;
+}
+
+.agent-notch.is-entering .agent-notch-header > * {
+  opacity: 0;
+}
+
+.agent-notch:not(.is-entering) .agent-notch-label,
+.agent-notch:not(.is-entering) .agent-notch-control {
+  animation: agent-notch-fade-in 220ms ease 140ms backwards;
+}
+
+@keyframes agent-notch-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Working: once the request is understood the compact status steps back into
+   the resting sliver, and its line runs the same warm sweep the native sliver
+   shows for a turn left running after a close. The reply grows out of it.
+   Speaking (a compact spoken reply) is the same sliver with a cool sweep. */
+.agent-notch[data-phase="working"],
+.agent-notch[data-phase="speaking"] {
+  width: min(120px, 100vw);
+  height: min(6px, 100vh);
+  background: var(--notch-sliver);
+  box-shadow: none;
+  border-radius: 0 0 6px 6px;
+}
+
+.agent-notch[data-phase="working"] .agent-notch-header > *,
+.agent-notch[data-phase="speaking"] .agent-notch-header > * {
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+/* Matches the native line: inset 9px, y 1.75..4px, one stop cycle per bar
+   length every 1.4s (WORK and WORK_PERIOD in grain_notch_sliver.rs). */
+.agent-notch-work {
+  --work-span: 102px;
+  position: absolute;
+  top: 1.75px;
+  left: 9px;
+  right: 9px;
+  height: 2.25px;
+  border-radius: 999px;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(
+      90deg,
+      #ff7a18,
+      #ffb347 33.3%,
+      #ffd166 66.6%,
+      #ff7a18
+    )
+    0 0 / var(--work-span) 100% repeat-x;
+  transition: opacity 160ms ease;
+}
+
+.agent-notch[data-phase="working"]:not(.is-closing) .agent-notch-work,
+.agent-notch[data-phase="speaking"]:not(.is-closing) .agent-notch-work {
+  opacity: 1;
+  animation: agent-notch-work 1.4s linear infinite;
+}
+
+/* The voice is talking: the same sweep in blues. */
+.agent-notch[data-phase="speaking"] .agent-notch-work {
+  background-image: linear-gradient(
+    90deg,
+    #2f7bff,
+    #4fa8ff 33.3%,
+    #7fd3ff 66.6%,
+    #2f7bff
+  );
+}
+
+@keyframes agent-notch-work {
+  to {
+    background-position-x: var(--work-span);
+  }
+}
+
+/* Closing is the growth in reverse: the content fades, then the same shell
+   retracts into the resting sliver, which the native sliver then replaces.
+   Outranks every open size (chat, compact and Recall alike). */
+.agent-notch.is-closing,
+.agent-notch.is-reply.is-fit.is-closing {
+  width: min(120px, 100vw);
+  height: min(6px, 100vh);
+  background: var(--notch-sliver);
+  box-shadow: none;
+  border-radius: 0 0 6px 6px;
+  pointer-events: none;
+  transition:
+    width var(--notch-close) cubic-bezier(0.4, 0, 0.2, 1),
+    height var(--notch-close) cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow var(--notch-close) ease,
+    border-radius var(--notch-close) cubic-bezier(0.4, 0, 0.2, 1),
+    background-color var(--notch-close) ease;
+}
+
+/* When the resting sliver is auto-hidden, fold cleanly into the top-center
+   point (0x0) instead of stopping on an intermediate 120x6 sliver. */
+.agent-notch[data-autohide].is-closing,
+.agent-notch[data-autohide].is-reply.is-fit.is-closing {
+  width: 0px;
+  height: 0px;
+  border-radius: 0;
+}
+
+.agent-notch.is-closing .agent-notch-header > *,
+.agent-notch.is-closing .agent-notch-reply,
+.agent-notch.is-closing .agent-notch-recall,
+.agent-notch.is-closing .agent-notch-canvas-pane {
+  opacity: 0;
+  animation: none;
+  transition: opacity 110ms ease;
+}
+
+.agent-notch-header {
+  box-sizing: border-box;
+  flex: 0 0 min(24px, 100vh);
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 13px;
+  transition:
+    flex-basis var(--notch-grow) var(--notch-ease),
+    padding var(--notch-grow) var(--notch-ease);
+}
+
+.is-reply .agent-notch-header {
+  flex-basis: min(var(--notch-reply-header), 100vh);
+  padding-inline: 9px 10px;
+}
+
+/* Compact status and brand share one cell and crossfade. */
+.agent-notch-label {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  overflow: hidden;
+  font-size: 12.5px;
+  font-weight: 550;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+}
+
+.agent-notch-status,
+.agent-notch-brand {
+  grid-area: 1 / 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  /* Own layers from the start: promoting them at reveal blanked the text
+     for two frames while they rastered. */
+  will-change: opacity, transform;
+  transition:
+    opacity 220ms ease,
+    transform var(--notch-grow) var(--notch-ease);
+}
+
+/* "Listening…" uses the OS UI font, the same face the native Slint notch
+   draws with, so the two listening notches read identically. */
+.agent-notch-status {
+  font-family: system-ui, "Segoe UI", sans-serif;
+}
+
+.agent-notch-brand {
+  color: var(--agc-muted);
+  opacity: 0;
+  transform: translateY(-4px);
+  pointer-events: none;
+}
+
+.is-reply .agent-notch-brand {
+  pointer-events: auto;
+}
+
+/* Chat | Recall, top left. The choice is remembered for the next open. */
+.agent-notch-modes {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 999px;
+  background: #ffffff0a;
+}
+
+.agent-notch-mode {
+  min-height: 22px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--agc-faint);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 550;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.agent-notch-mode:hover {
+  color: var(--agc-ink);
+}
+
+.agent-notch-mode[aria-selected="true"] {
+  background: #ffffff1a;
+  color: var(--agc-ink);
+}
+
+/* Open: the modes and History sit left; the spacer pushes the rest right. */
+.is-reply .agent-notch-label {
+  flex: 0 1 auto;
+}
+
+.agent-notch-spacer {
+  flex: 0;
+}
+
+.is-reply .agent-notch-spacer {
+  flex: 1;
+}
+
+.agent-notch-control.agent-notch-history {
+  display: inline-flex;
+  gap: 5px;
+  width: auto;
+  height: 26px;
+  padding: 0 10px 0 8px;
+  color: var(--agc-faint);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 550;
+}
+
+.agent-notch-history:hover:not(:disabled) {
+  background: transparent;
+}
+
+.agent-notch-history[aria-pressed="true"] {
+  background: #ffffff1a;
+  color: var(--agc-ink);
+}
+
+.agent-notch-history[aria-pressed="true"]:hover {
+  background: #ffffff1a;
+}
+
+.is-reply .agent-notch-status {
+  opacity: 0;
+  transform: translateY(4px);
+}
+
+.is-reply .agent-notch-brand {
+  opacity: 1;
+  transform: none;
+  transition-delay: 90ms, 0ms;
+}
+
+.agent-notch-control,
+.agc-c-tool {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--agc-muted);
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+.agent-notch-control:hover:not(:disabled),
+.agc-c-tool:hover:not(:disabled) {
+  background: #ffffff14;
+  color: var(--agc-ink);
+}
+
+.agent-notch-close {
+  width: 24px;
+  height: 24px;
+}
+
+.agent-notch button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.agent-notch button:focus-visible {
+  outline: 2px solid var(--agc-light);
+  outline-offset: -2px;
+}
+
+.agent-working-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.agent-working-phrases {
+  display: grid;
+  min-width: 0;
+}
+
+.agent-working-phrases > span {
+  grid-area: 1 / 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transform: translateY(4px);
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease;
+}
+
+.agent-working-phrases > .active {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.agent-notch-reply {
+  /* Lay out the reply at its final size. The shell clips it as it grows. */
+  position: absolute;
+  top: var(--notch-reply-header);
+  left: 50%;
+  width: calc(min(var(--chat-w), 100vw) - 2px);
+  height: max(
+    0px,
+    calc(min(var(--chat-h), 100vh) - var(--notch-reply-header) - 1px)
+  );
+  transform: translateX(-50%);
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+  isolation: isolate;
+  /* Pre-mounted while compact: already laid out and rastered at reveal. */
+  visibility: hidden;
+  opacity: 0;
+  will-change: opacity;
+  transition:
+    opacity 260ms ease 80ms,
+    visibility 0s linear 340ms;
+}
+
+.is-reply .agent-notch-reply {
+  visibility: visible;
+  opacity: 1;
+  transition:
+    opacity 260ms ease 80ms,
+    visibility 0s;
+}
+
+/* Fine dot grain behind the conversation, fading out at both ends. */
+.agent-notch-reply::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(circle, #ffffff14 0.7px, transparent 1.1px);
+  background-size: 12px 12px;
+  background-position: 6px 2px;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 22%,
+    #000 62%,
+    transparent 88%
+  );
+}
+
+/* The chat stays mounted under the chat list, so a draft survives it. */
+.agent-notch-reply.is-away {
+  display: none;
+}
+
+.agc-c-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff2e transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 8px 16px 14px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 12px,
+    #000 calc(100% - 12px),
+    transparent
+  );
+}
+
+.agc-c-scroll > * {
+  flex-shrink: 0;
+}
+
+/* Where this session's turns begin, below the earlier chat. Takes no space. */
+.agc-c-mark {
+  height: 0;
+  margin-top: -10px;
+}
+
+/* Recall: laid out at its settled size and clipped by the shell as it grows. */
+.agent-notch-recall {
+  position: absolute;
+  top: var(--notch-reply-header);
+  left: 50%;
+  width: calc(var(--recall-w) - 2px);
+  max-width: calc(100vw - 2px);
+  height: max(0px, calc(var(--recall-h) - var(--notch-reply-header) - 1px));
+  transform: translateX(-50%);
+  animation: agent-notch-fade-in 240ms ease 120ms backwards;
+}
+
+/* Sizes here are mirrored by the layout constants in AgentRecall.tsx, which
+   size the shell: keep the two in step. */
+.agr {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  padding: 16px 14px 14px;
+  font-size: 12.5px;
+}
+
+/* Two source cards side by side (one fills the row when system audio is not
+   available). */
+.agr-cards {
+  display: grid;
+  flex: none;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 10px;
+}
+
+.agr-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 108px;
+  box-sizing: border-box;
+  padding: 14px 12px 12px;
+  border: 1px solid #ffffff17;
+  border-radius: 16px;
+  background: linear-gradient(to bottom, #ffffff0f, #ffffff07);
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+.agr-card:has(.agr-source:hover:not(:disabled)) {
+  border-color: #ffffff26;
+  background-color: #ffffff06;
+}
+
+.agr-card.is-off {
+  border-color: #ffffff0d;
+  background: #ffffff04;
+}
+
+/* The toggle: its icon and name. Its ::after spreads its hit area over the
+   whole card; the device picker sits above that layer. */
+.agr-source {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--agc-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.agr-source::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.agr-source:focus-visible {
+  outline: none;
+}
+
+.agr-source:focus-visible::after {
+  box-shadow: 0 0 0 2px #ffffff40;
+}
+
+.agr-source:disabled {
+  cursor: default;
+}
+
+/* Monochrome, like the rest of the notch: on is a lit tile (a soft white
+   glass with a brighter top edge), off sinks back to a faint one. No
+   per-source colour. */
+.agr-card-icon {
+  display: grid;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 11px;
+  background: linear-gradient(to bottom, #ffffff26, #ffffff14);
+  box-shadow:
+    inset 0 1px 0 #ffffff1f,
+    inset 0 0 0 1px #ffffff14;
+  color: var(--agc-ink);
+  transition:
+    background-color 160ms ease,
+    box-shadow 160ms ease,
+    color 160ms ease;
+}
+
+.agr-card-label {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 560;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 160ms ease;
+}
+
+.agr-card.is-off .agr-card-icon {
+  background: #ffffff08;
+  box-shadow: inset 0 0 0 1px #ffffff0d;
+  color: var(--agc-faint);
+}
+
+.agr-card.is-off .agr-card-label {
+  color: var(--agc-faint);
+}
+
+/* The device picker: the card's bottom row, with its own short list. It sits
+   above the toggle's card-wide hit area. */
+.agr-menu-wrap {
+  position: relative;
+  z-index: 1;
+  flex: none;
+}
+
+.agr-menu-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  /* The card's width whatever the device name: long names are cut. */
+  width: 100%;
+  height: 28px;
+  padding: 0 8px 0 10px;
+  border: 1px solid #ffffff12;
+  border-radius: 8px;
+  background: #ffffff08;
+  color: var(--agc-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+.agr-menu-trigger:hover:not(:disabled),
+.agr-menu-trigger[aria-expanded="true"] {
+  border-color: #ffffff24;
+  background: #ffffff12;
+  color: var(--agc-ink);
+}
+
+.agr-menu-trigger > svg {
+  flex: none;
+  transition: transform 180ms var(--notch-ease);
+}
+
+.agr-menu-trigger[aria-expanded="true"] > svg {
+  transform: rotate(180deg);
+}
+
+.agr-card.is-off .agr-menu-trigger {
+  color: var(--agc-faint);
+}
+
+.agr-menu-value {
+  flex: 1;
+  min-width: 0;
+  text-align: start;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agr-menu {
+  /* Floats over the screen below the notch; AgentRecall places it. */
+  position: fixed;
+  z-index: 10;
+  box-sizing: border-box;
+  width: min(236px, calc(100vw - 16px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff2e transparent;
+  padding: 4px;
+  border: 1px solid #ffffff1a;
+  border-radius: 11px;
+  background: #121217;
+  box-shadow: 0 10px 28px #00000080;
+  animation: agr-menu-in 160ms var(--notch-ease);
+  transform-origin: top left;
+}
+
+@keyframes agr-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+}
+
+.agr-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  height: 30px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--agc-muted);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: start;
+  cursor: pointer;
+}
+
+.agr-menu-item > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agr-menu-item > svg {
+  flex: none;
+  color: var(--agc-light);
+}
+
+.agr-menu-item:hover,
+.agr-menu-item:focus-visible {
+  outline: none;
+  background: #ffffff12;
+  color: var(--agc-ink);
+}
+
+.agr-menu-item[aria-selected="true"] {
+  color: var(--agc-ink);
+}
+
+.agr-start,
+.agr-stop {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--agc-fill);
+  color: #0c0c14;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter 140ms ease;
+}
+
+.agr-start {
+  margin-top: 10px;
+}
+
+.agr-start:hover:not(:disabled),
+.agr-stop:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+/* Pause / resume: a quiet round button beside Stop. */
+.agr-pause {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #ffffff14;
+  color: var(--agc-ink);
+  cursor: pointer;
+  transition: background-color 140ms ease;
+}
+
+.agr-pause:hover:not(:disabled) {
+  background: #ffffff22;
+}
+
+/* While recording: the clock and Stop on one bar, the source cards below. */
+.agr-live {
+  gap: 14px;
+}
+
+.agr-live-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  height: 34px;
+  padding-left: 4px;
+}
+
+.agr-clock {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 9px;
+}
+
+.agr-rec-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff6b5e;
+  box-shadow: 0 0 0 0 #ff6b5e66;
+  animation: agr-rec-pulse 1.6s ease-out infinite;
+}
+
+@keyframes agr-rec-pulse {
+  to {
+    box-shadow: 0 0 0 6px #ff6b5e00;
+  }
+}
+
+/* Paused: the dot stops and greys out, the clock dims and holds. */
+.agr-clock.is-paused .agr-rec-dot {
+  background: var(--agc-muted);
+  box-shadow: none;
+  animation: none;
+}
+
+.agr-clock.is-paused .agr-clock-time {
+  color: var(--agc-muted);
+}
+
+.agr-clock-label {
+  color: var(--agc-muted);
+  font-weight: 550;
+}
+
+.agr-clock-time {
+  margin-left: auto;
+  color: var(--agc-ink);
+  font-size: 18px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+/* A live source card is one button: anywhere on it mutes or unmutes. */
+.agr-live-card {
+  height: 88px;
+  width: 100%;
+  color: var(--agc-ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.agr-live-card:hover:not(:disabled) {
+  border-color: #ffffff26;
+  background-color: #ffffff06;
+}
+
+.agr-live-card:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px #ffffff40;
+}
+
+.agr-live-card:disabled {
+  cursor: default;
+}
+
+.agr-live-head {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 11px;
+}
+
+/* The level: short bars that light up in the ink colour. */
+.agr-meter {
+  display: flex;
+  gap: 3px;
+  height: 8px;
+  padding-inline: 1px;
+}
+
+.agr-meter > i {
+  flex: 1;
+  border-radius: 2px;
+  background: #ffffff12;
+  transition: background-color 90ms linear;
+}
+
+.agr-meter > i.is-lit {
+  background: #f5f5f7d9;
+}
+
+.agr-live-card.is-off .agr-meter > i {
+  background: #ffffff08;
+}
+
+.agr-error,
+.agr-note {
+  flex: none;
+  padding-inline: 4px;
+  line-height: 16px;
+  color: var(--agc-muted);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agr-error {
+  color: #ffb4a4;
+}
+
+/* The selection the request acted on: a quiet chip with a light edge. */
+.agc-c-prompt {
+  align-self: flex-start;
+  max-width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #ffffff12;
+  border-radius: 10px;
+  padding: 6px 11px 6px 13px;
+  background:
+    linear-gradient(var(--agc-raise), var(--agc-raise)) padding-box,
+    var(--agc-fill) left / 2px 100% no-repeat border-box;
+  color: var(--agc-muted);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: start;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.agc-c-prompt.is-open {
+  white-space: pre-wrap;
+}
+
+.agc-c-turn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+}
+
+.agc-c-turn.is-user {
+  align-items: flex-end;
+}
+
+.agc-c-user {
+  max-width: 80%;
+  box-sizing: border-box;
+  padding: 7px 12px;
+  border: 1px solid #ffffff1f;
+  border-radius: 16px 16px 5px 16px;
+  background: #ffffff14;
+  color: var(--agc-ink);
+  white-space: pre-wrap;
+}
+
+.agc-c-answer {
+  max-width: 94%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 9px 13px;
+  border: 1px solid #ffffff10;
+  border-radius: 5px 16px 16px 16px;
+  background: #15151bdd;
+  box-shadow: inset 0 1px 0 #ffffff08;
+}
+
+.agc-c-tools {
+  display: flex;
+  gap: 2px;
+  padding-left: 4px;
+  transition: opacity 140ms ease;
+}
+
+.agc-c-tool {
+  width: 26px;
+  height: 22px;
+}
+
+@media (hover: hover) {
+  .agc-c-tools {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .agc-c-turn:hover .agc-c-tools,
+  .agc-c-turn:focus-within .agc-c-tools,
+  .agc-c-turn.is-speaking .agc-c-tools {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+/* Talk-back: always visible while the reply is read aloud, in the speaking
+   sliver's blue. */
+.agc-c-tool.agc-c-stop-speech {
+  color: #6cb6ff;
+}
+
+.agc-c-tool.agc-c-stop-speech:hover {
+  color: #a9d6ff;
+}
+
+.agc-confirm-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.agc-c-tool.is-flash {
+  color: #9be0b8;
+}
+
+.agc-c-compose {
+  position: relative;
+  flex: none;
+  padding: 2px 12px 12px;
+}
+
+/* Pill composer; the fade under the shell shows around it. */
+.agc-c-field {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  padding: 4px 4px 4px 14px;
+  border: 1px solid #ffffff17;
+  border-radius: 19px;
+  background: #121217e6;
+  box-shadow: inset 0 1px 0 #ffffff09;
+  transition: border-color 160ms ease;
+}
+
+.agc-c-field:focus-within {
+  border-color: #ffffff33;
+}
+
+.agc-c-send {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: #ffffff12;
+  color: var(--agc-faint);
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    transform 160ms var(--notch-ease);
+}
+
+.agc-c-send:not(:disabled) {
+  background: var(--agc-fill);
+  color: #0c0c14;
+}
+
+.agent-notch .agc-c-send:disabled {
+  opacity: 1;
+}
+
+.agc-c-send:not(:disabled):hover {
+  transform: scale(1.06);
+}
+
+.agc-action-btn,
+.agc-cancel-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 30px;
+  padding-inline: 14px;
+  border: 1px solid var(--notch-line);
+  border-radius: 999px;
+  background: #ffffff09;
+  color: var(--agc-ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 550;
+  cursor: pointer;
+}
+
+.agc-action-btn {
+  border-color: transparent;
+  background: var(--agc-fill);
+  color: #0c0c14;
+}
+
+.agc-cancel-btn:hover:not(:disabled) {
+  background: #ffffff1b;
+}
+.agc-action-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.agc-c-textarea {
+  box-sizing: border-box;
+  display: block;
+  flex: 1;
+  min-width: 0;
+  min-height: 28px;
+  max-height: min(76px, 24vh);
+  resize: none;
+  padding: 5px 0 4px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--agc-ink);
+  caret-color: var(--agc-light);
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+
+.agc-c-textarea::placeholder {
+  color: var(--agc-faint);
+}
+
+.agc-confirm-action,
+.agc-error {
+  max-width: 94%;
+  box-sizing: border-box;
+  margin-top: 4px;
+  padding: 10px 13px;
+  border: 1px solid var(--notch-line);
+  border-radius: 14px;
+  background: var(--agc-raise);
+}
+
+.agc-error {
+  align-self: flex-start;
+  border-color: #ff9f8a33;
+  color: #ffb4a4;
+}
+
+/* EXPERIMENT: a streaming reply. It grows out of the typing bubble: the box
+   glides to its content height, and each new paragraph fades in. */
+.agc-c-turn.is-streaming {
+  animation: agc-stream-in 200ms ease both;
+}
+
+.agc-c-stream-box {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  overflow: hidden;
+  transition: height 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.agc-c-stream-box > .agc-c-answer {
+  flex-shrink: 0;
+}
+
+.agc-c-stream-box .agc-markdown > *,
+.agc-c-stream-box li {
+  animation: agc-stream-in 320ms ease both;
+}
+
+.agc-c-tools.is-placeholder {
+  height: 22px;
+}
+
+@keyframes agc-stream-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agc-c-turn.is-streaming,
+  .agc-c-stream-box,
+  .agc-c-stream-box .agc-markdown > *,
+  .agc-c-stream-box li {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* Typing: a small assistant bubble with three dots in fading grays. */
+.agent-typing {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 11px 14px;
+  border: 1px solid #ffffff10;
+  border-radius: 5px 16px 16px 16px;
+  background: #15151bdd;
+}
+
+.agent-typing > span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--agc-light);
+  animation: agent-notch-thinking 1s ease-in-out infinite alternate;
+}
+
+.agent-typing > span:nth-child(2) {
+  background: var(--agc-mid);
+  animation-delay: 160ms;
+}
+.agent-typing > span:nth-child(3) {
+  background: var(--agc-dim);
+  animation-delay: 320ms;
+}
+
+@keyframes agent-notch-thinking {
+  from {
+    opacity: 0.35;
+    transform: translateY(1.5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(-1.5px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agent-notch,
+  .agent-notch::before,
+  .agent-notch-header,
+  .agent-notch-status,
+  .agent-notch-brand,
+  .agent-notch-reply,
+  .agent-working-phrases > span,
+  .agent-typing > span,
+  .agent-notch-work,
+  .agc-c-send,
+  .agent-notch.is-closing,
+  .agent-notch.is-closing .agent-notch-header > *,
+  .agent-notch.is-closing .agent-notch-reply,
+  .agent-notch-header > *,
+  .agent-notch-recall,
+  .agent-notch-canvas-pane,
+  .agent-notch-mode,
+  .agr-menu,
+  .agr-menu-trigger > svg,
+  .agr-rec-dot {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* Stateless Agent reply Markdown — no renderer cache survives the panel. */
+.agc-markdown {
+  min-width: 0;
+  color: inherit;
+  font: inherit;
+  white-space: normal;
+}
+.agc-markdown p,
+.agc-markdown ul,
+.agc-markdown ol,
+.agc-markdown blockquote,
+.agc-markdown pre,
+.agc-md-table-wrap {
+  margin: 0 0 0.7em;
+}
+.agc-markdown > :last-child {
+  margin-bottom: 0;
+}
+.agc-markdown h1,
+.agc-markdown h2,
+.agc-markdown h3,
+.agc-markdown h4,
+.agc-markdown h5,
+.agc-markdown h6 {
+  margin: 0.9em 0 0.42em;
+  color: inherit;
+  font-size: 1em;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.agc-markdown h1 {
+  font-size: 1.28em;
+}
+.agc-markdown h2 {
+  font-size: 1.15em;
+}
+.agc-markdown h3 {
+  font-size: 1.06em;
+}
+.agc-markdown ul,
+.agc-markdown ol {
+  padding-left: 1.35em;
+}
+.agc-markdown li + li {
+  margin-top: 0.28em;
+}
+.agc-markdown blockquote {
+  padding-left: 0.8em;
+  border-left: 1px solid rgba(255, 255, 255, 0.22);
+  color: var(--agc-muted);
+}
+.agc-markdown code {
+  padding: 0.08em 0.32em;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.09);
+  font-family: ui-monospace, monospace;
+  font-size: 0.88em;
+}
+.agc-markdown pre {
+  overflow-x: auto;
+  padding: 0.75em 0.85em;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.24);
+  white-space: pre;
+}
+.agc-markdown pre code {
+  padding: 0;
+  background: transparent;
+  font-size: 0.86em;
+}
+.agc-md-table-wrap {
+  overflow-x: auto;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+}
+.agc-markdown table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92em;
+}
+.agc-markdown th,
+.agc-markdown td {
+  min-width: 5.5em;
+  padding: 0.48em 0.62em;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  vertical-align: top;
+}
+.agc-markdown th {
+  background: rgba(255, 255, 255, 0.06);
+  font-weight: 650;
+}
+.agc-markdown tbody tr:last-child td {
+  border-bottom: 0;
+}
+.agc-md-align-left {
+  text-align: left;
+}
+.agc-md-align-center {
+  text-align: center;
+}
+.agc-md-align-right {
+  text-align: right;
+}
+.agc-markdown a {
+  color: var(--agc-ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+/* A line of nothing but links: buttons, title first, the host beside it so a
+   misleading title cannot hide where the link goes. */
+.agc-markdown .agc-md-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0.55em 0;
+}
+
+.agc-markdown .agc-md-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  min-height: 30px;
+  padding: 0 10px 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: #ffffff12;
+  box-shadow: inset 0 0 0 1px #ffffff14;
+  color: var(--agc-ink);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 550;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.agc-markdown .agc-md-link:hover {
+  background: #ffffff1f;
+  box-shadow: inset 0 0 0 1px #ffffff26;
+}
+
+.agc-markdown .agc-md-link:active {
+  background: #ffffff29;
+}
+
+.agc-markdown .agc-md-link:focus-visible {
+  outline: 2px solid var(--agc-light);
+  outline-offset: 1px;
+}
+
+.agc-md-link-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agc-md-link-host {
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--agc-faint);
+  font-weight: 450;
+  font-size: 11.5px;
+}
+
+.agc-md-link > svg {
+  flex: none;
+  color: var(--agc-mid);
+}
+.agc-markdown hr {
+  margin: 0.9em 0;
+  border: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+.agc-markdown p {
+  white-space: normal;
+}
+
+/* The chat list: same shell as the chat, one row per chat, grouped by day. */
+.agent-notch-chats {
+  position: absolute;
+  top: var(--notch-reply-header);
+  left: 50%;
+  width: calc(min(var(--chat-w), 100vw) - 2px);
+  height: max(
+    0px,
+    calc(min(var(--chat-h), 100vh) - var(--notch-reply-header) - 1px)
+  );
+  transform: translateX(-50%);
+  animation: agent-notch-fade-in 200ms ease backwards;
+}
+
+.agh {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.agh-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff2e transparent;
+  padding: 4px 10px 14px;
+  mask-image: linear-gradient(to bottom, transparent, #000 10px);
+}
+
+.agh-group + .agh-group {
+  margin-top: 10px;
+}
+
+.agh-group-label {
+  margin: 0;
+  padding: 8px 10px 4px;
+  color: var(--agc-faint);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.agh-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agh-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: 10px;
+  transition: background-color 140ms ease;
+}
+
+.agh-row:hover,
+.agh-row:focus-within {
+  background: var(--agc-raise);
+}
+
+.agh-row[aria-current="true"] {
+  background: #ffffff10;
+}
+
+.agh-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 12px;
+  height: 36px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--agc-muted);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  align-items: center;
+  cursor: pointer;
+}
+
+.agh-row:hover .agh-open,
+.agh-row[aria-current="true"] .agh-open {
+  color: var(--agc-ink);
+}
+
+.agh-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agh-when {
+  flex: none;
+  color: var(--agc-faint);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  transition: opacity 120ms ease;
+}
+
+/* Delete takes the time's place on hover; a second click confirms it. */
+.agh-delete {
+  position: absolute;
+  right: 4px;
+  display: inline-grid;
+  place-items: center;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--agc-faint);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 550;
+  opacity: 0;
+  cursor: pointer;
+  transition:
+    opacity 120ms ease,
+    color 120ms ease,
+    background-color 120ms ease;
+}
+
+.agh-row:hover .agh-delete,
+.agh-row:focus-within .agh-delete,
+.agh-row.is-confirming .agh-delete {
+  opacity: 1;
+}
+
+.agh-row:hover .agh-when,
+.agh-row:focus-within .agh-when,
+.agh-row.is-confirming .agh-when {
+  opacity: 0;
+}
+
+.agh-delete:hover:not(:disabled) {
+  background: #ffffff14;
+  color: var(--agc-ink);
+}
+
+.agh-row.is-confirming .agh-delete {
+  background: #f0525226;
+  color: #ff8a8a;
+}
+
+.agh-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--agc-faint);
+  font-size: 12.5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agent-notch-chats,
+  .agh-row,
+  .agh-when,
+  .agh-delete {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* Hovering a listening or working notch fills a bar, as the resting sliver
+   does (BAR and FILL in grain_notch_sliver.rs); full, the chat opens early. */
+.agent-notch:not(.is-reply):not([data-opened]):not(.is-closing) {
+  cursor: pointer;
+}
+
+.agent-notch-fill {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 4px;
+  height: 1.5px;
+  border-radius: 999px;
+  background: #ceced6;
+  /* Tapered ends: the bar thins out to nothing over its outer fifths. The
+     mask scales with the bar, so the ends stay soft while it grows (TAPER in
+     grain_notch_sliver.rs). */
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 20%,
+    #000 80%,
+    transparent
+  );
+  transform: scaleX(0);
+  /* Grows from the centre out, like the native sliver's fill. */
+  transform-origin: center;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform 160ms ease,
+    opacity 160ms ease;
+}
+
+.agent-notch[data-phase="working"] .agent-notch-fill,
+.agent-notch[data-phase="speaking"] .agent-notch-fill {
+  left: 9px;
+  right: 9px;
+  top: 2.125px;
+  bottom: auto;
+  height: 1.5px;
+}
+
+/* Ease-out, matching the native sliver's 1 - (1 - p)^2. */
+.agent-notch[data-hover] .agent-notch-fill {
+  opacity: 1;
+  transform: scaleX(1);
+  transition:
+    transform 500ms cubic-bezier(0.25, 0.46, 0.45, 0.94),
+    opacity 120ms ease;
+}
+
+/* Opened while still listening: the request has not been heard yet. */
+.agc-c-pending {
+  color: var(--agc-faint);
+  font-size: 12.5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agent-notch-fill {
+    transition: opacity 120ms ease;
+  }
+}
+
+/* Header, while a view is open: Back to the chat it belongs to. */
+.agent-notch-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 26px;
+  padding: 0 11px 0 6px;
+  border: 0;
+  border-radius: 999px;
+  background: #ffffff0a;
+  color: var(--agc-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 550;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    transform 200ms var(--notch-ease);
+}
+
+.agent-notch-back:hover {
+  background: #ffffff16;
+  color: var(--agc-ink);
+}
+
+.agent-notch-back:active {
+  transform: scale(0.97);
+}
+
+/* ── Resizable chat ───────────────────────────────────────────────────────
+   Invisible grips on the chat's sides and bottom (AgentPanel's CHAT_GRIPS).
+   While a drag runs the shell follows the pointer with no easing. */
+.agent-notch.is-resizing,
+.agent-notch.is-resizing * {
+  transition: none !important;
+}
+
+.agent-notch.is-resizing {
+  user-select: none;
+}
+
+.agent-chat-grip {
+  position: absolute;
+  z-index: 5;
+  touch-action: none;
+}
+
+.agent-chat-grip.is-left,
+.agent-chat-grip.is-right {
+  top: var(--notch-reply-header);
+  bottom: 14px;
+  width: 6px;
+  cursor: ew-resize;
+}
+
+.agent-chat-grip.is-left {
+  left: 0;
+}
+
+.agent-chat-grip.is-right {
+  right: 0;
+}
+
+.agent-chat-grip.is-bottom {
+  right: 14px;
+  bottom: 0;
+  left: 14px;
+  height: 6px;
+  cursor: ns-resize;
+}
+
+.agent-chat-grip.is-bottom-left,
+.agent-chat-grip.is-bottom-right {
+  bottom: 0;
+  width: 14px;
+  height: 14px;
+}
+
+.agent-chat-grip.is-bottom-left {
+  left: 0;
+  cursor: nesw-resize;
+}
+
+.agent-chat-grip.is-bottom-right {
+  right: 0;
+  cursor: nwse-resize;
+}
+
+/* A quiet hint on the bottom edge while hovering it or dragging. */
+.agent-chat-grip.is-bottom::after {
+  content: "";
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  width: 36px;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 160ms ease;
+}
+
+.agent-chat-grip.is-bottom:hover::after,
+.agent-notch.is-resizing .agent-chat-grip.is-bottom::after {
+  opacity: 1;
+}
+
+/* ── Dictating into the chat ──────────────────────────────────────────────
+   The composer's mic (left) and, while it listens, the pill's waveform in
+   place of the text. Enter sends what was said; Escape drops it. */
+.agc-c-field:has(.agc-c-mic) {
+  padding-left: 4px;
+}
+
+.agc-c-mic {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--agc-faint);
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.agc-c-mic:hover:not(:disabled),
+.agc-c-mic:focus-visible {
+  outline: none;
+  background: #ffffff12;
+  color: var(--agc-ink);
+}
+
+.agc-c-mic.is-on {
+  background: #ffffff1a;
+  color: var(--agc-ink);
+}
+
+.agent-notch .agc-c-mic:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.agc-c-mic:disabled:not(.is-on) {
+  opacity: 0.45;
+}
+
+/* The text field stays (focused, read-only) under the waveform so Enter and
+   Escape still reach it; it just takes no room. */
+.agc-c-field.is-voice .agc-c-textarea {
+  flex: 0 0 0;
+  width: 0;
+  padding-inline: 0;
+  opacity: 0;
+}
+
+.agc-c-voice {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: 28px;
+  color: var(--agc-ink);
+  animation: agent-notch-fade-in 180ms ease backwards;
+}
+
+.agc-c-voice .grain-wave {
+  display: flex;
+  flex: none;
+}
+
+.agc-c-voice-hint {
+  overflow: hidden;
+  color: var(--agc-faint);
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.agc-c-voice-hint.is-working {
+  animation: agc-voice-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes agc-voice-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .agc-c-voice-hint.is-working {
+    animation: none;
+  }
+}
+
+/* [GRAIN] Linux floating Agent card & working pill: all four corners rounded
+   with a subtle top hairline and top-edge clearance instead of a fused notch.
+   Opening from scratch and closing use a pure opacity fade (no sliver flash or
+   scale jump); collapsing to/from the working pill morphs smoothly between the
+   full pill and the card. */
+html[data-floating="1"] .agent-panel-root,
+.agent-panel-root.is-floating {
+  --notch-edge:
+    inset 1px 0 0 var(--notch-line), inset -1px 0 0 var(--notch-line),
+    inset 0 1px 0 var(--notch-line), inset 0 -1px 0 var(--notch-line);
+}
+
+html[data-floating="1"] .agent-notch,
+.agent-panel-root.is-floating .agent-notch {
+  border-radius: 999px;
+  opacity: 1;
+  transition:
+    width 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 220ms ease-out,
+    border-radius 420ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 280ms ease,
+    box-shadow 280ms ease;
+}
+
+html[data-floating="1"] .agent-notch.is-reply,
+.agent-panel-root.is-floating .agent-notch.is-reply {
+  border-radius: 18px;
+}
+
+html[data-floating="1"] .agent-notch.is-reply.is-fit,
+.agent-panel-root.is-floating .agent-notch.is-reply.is-fit {
+  border-radius: 16px;
+}
+
+/* Open from scratch on Linux: invisible on frame 0 (including the static HTML
+   shell before React mounts) at the target card size, then pure fade-in. */
+html[data-floating="1"] .agent-notch.is-entering,
+.agent-panel-root.is-floating .agent-notch.is-entering {
+  width: min(var(--fit-w, var(--chat-w)), 100vw);
+  height: min(var(--fit-h, var(--chat-h)), 100vh);
+  background: var(--agc-bg);
+  box-shadow: var(--notch-edge);
+  border-radius: 18px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Fade the whole card in together on Linux instead of staggering header/body. */
+.agent-panel-root.is-floating .agent-notch:not(.is-entering) .agent-notch-label,
+.agent-panel-root.is-floating
+  .agent-notch:not(.is-entering)
+  .agent-notch-control {
+  animation: none;
+}
+
+.agent-panel-root.is-floating .is-reply .agent-notch-brand {
+  transition: opacity 140ms ease;
+  transition-delay: 0ms;
+}
+
+.agent-panel-root.is-floating .is-reply .agent-notch-reply {
+  transition:
+    opacity 140ms ease,
+    visibility 0s;
+}
+
+/* Closing completely on Linux: pure smooth fade-out in place. */
+.agent-panel-root.is-floating .agent-notch.is-closing,
+.agent-panel-root.is-floating .agent-notch.is-reply.is-closing,
+.agent-panel-root.is-floating .agent-notch.is-reply.is-fit.is-closing {
+  width: min(var(--fit-w, var(--chat-w)), 100vw);
+  height: min(var(--fit-h, var(--chat-h)), 100vh);
+  background: var(--agc-bg);
+  box-shadow: var(--notch-edge);
+  border-radius: 18px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 170ms ease-out;
+}
+
+.agent-panel-root.is-floating .agent-notch.is-reply.is-fit.is-closing {
+  border-radius: 16px;
+}
+
+/* Sleek thin pill (all four corners rounded) while working or speaking. */
+.agent-panel-root.is-floating .agent-notch[data-phase="working"],
+.agent-panel-root.is-floating .agent-notch[data-phase="speaking"] {
+  width: min(112px, 100vw);
+  height: min(8px, 100vh);
+  border-radius: 999px;
+  background: var(--notch-sliver);
+  box-shadow: var(--notch-edge);
+}
+
+.agent-panel-root.is-floating .agent-notch[data-phase="working"].is-closing,
+.agent-panel-root.is-floating .agent-notch[data-phase="speaking"].is-closing {
+  width: min(112px, 100vw);
+  height: min(8px, 100vh);
+  border-radius: 999px;
+  opacity: 0;
+  transition: opacity 170ms ease-out;
+}
+
+.agent-panel-root.is-floating
+  .agent-notch[data-phase="working"]
+  .agent-notch-work,
+.agent-panel-root.is-floating
+  .agent-notch[data-phase="speaking"]
+  .agent-notch-work {
+  --work-span: 94px;
+  top: 3px;
+  left: 9px;
+  right: 9px;
+  height: 2px;
+}
+
+.agent-panel-root.is-floating
+  .agent-notch[data-phase="working"]
+  .agent-notch-fill,
+.agent-panel-root.is-floating
+  .agent-notch[data-phase="speaking"]
+  .agent-notch-fill {
+  left: 9px;
+  right: 9px;
+  top: 3px;
+  bottom: auto;
+  height: 2px;
+}

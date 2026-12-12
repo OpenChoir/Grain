@@ -1,0 +1,342 @@
+import React, { useEffect, useState, useRef, useCallback } from "react";
+import { useTranslation } from "react-i18next";
+import { listen } from "@tauri-apps/api/event";
+import { formatKeyCombination } from "../../lib/utils/keyboard";
+import { ResetButton } from "../ui/ResetButton";
+import { SettingContainer } from "../ui/SettingContainer";
+import { useSettings } from "../../hooks/useSettings";
+import { useOsType } from "../../hooks/useOsType";
+import { commands } from "@/bindings";
+import { toast } from "sonner";
+
+interface HandyKeysShortcutInputProps {
+  descriptionMode?: "inline" | "tooltip";
+  grouped?: boolean;
+  shortcutId: string;
+  disabled?: boolean;
+  onRecordingChange?: (shortcutId: string, recording: boolean) => void;
+  /** Render only the keycap control (no label row) — for hosts that supply
+   * their own name/description, e.g. the capture-mode cards. */
+  bare?: boolean;
+}
+
+interface HandyKeysEvent {
+  modifiers: string[];
+  key: string | null;
+  is_key_down: boolean;
+  hotkey_string: string;
+}
+
+export const HandyKeysShortcutInput: React.FC<HandyKeysShortcutInputProps> = ({
+  descriptionMode = "tooltip",
+  grouped = false,
+  shortcutId,
+  disabled = false,
+  bare = false,
+  onRecordingChange,
+}) => {
+  const { t } = useTranslation();
+  const { getSetting, updateBinding, resetBinding, isUpdating, isLoading } =
+    useSettings();
+  const [isRecording, setIsRecording] = useState(false);
+  const [currentKeys, setCurrentKeys] = useState<string>("");
+  const [originalBinding, setOriginalBinding] = useState<string>("");
+  const shortcutRef = useRef<HTMLButtonElement | null>(null);
+  const unlistenRef = useRef<(() => void) | null>(null);
+  // Use a ref to track currentKeys for the event handler (avoids stale closure)
+  const currentKeysRef = useRef<string>("");
+  const osType = useOsType();
+
+  const bindings = getSetting("bindings") || {};
+
+  const [isStarting, setIsStarting] = useState(false);
+  const mountedRef = useRef(false);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+  useEffect(() => {
+    onRecordingChange?.(shortcutId, isStarting || isRecording);
+    return () => onRecordingChange?.(shortcutId, false);
+  }, [shortcutId, isStarting, isRecording, onRecordingChange]);
+
+  // Handle cancellation
+  const cancelRecording = useCallback(async () => {
+    if (!isRecording) return;
+
+    // Stop listening for backend events
+    if (unlistenRef.current) {
+      unlistenRef.current();
+      unlistenRef.current = null;
+    }
+
+    // Stop backend recording
+    await commands.stopHandyKeysRecording().catch(console.error);
+
+    // Restore original binding
+    if (originalBinding) {
+      try {
+        await updateBinding(shortcutId, originalBinding);
+      } catch (error) {
+        console.error("Failed to restore original binding:", error);
+        toast.error(t("settings.general.shortcut.errors.restore"));
+      }
+    }
+
+    setIsRecording(false);
+    setCurrentKeys("");
+    currentKeysRef.current = "";
+    setOriginalBinding("");
+  }, [isRecording, originalBinding, shortcutId, updateBinding, t]);
+
+  // Set up event listener for handy-keys events
+  useEffect(() => {
+    if (!isRecording) return;
+
+    let cleanup = false;
+
+    const setupListener = async () => {
+      // Listen for key events from backend
+      const unlisten = await listen<HandyKeysEvent>(
+        "handy-keys-event",
+        async (event) => {
+          if (cleanup) return;
+
+          const { hotkey_string, is_key_down } = event.payload;
+
+          if (is_key_down && hotkey_string) {
+            // Update both state (for display) and ref (for release handler)
+            currentKeysRef.current = hotkey_string;
+            setCurrentKeys(hotkey_string);
+          } else if (!is_key_down && currentKeysRef.current) {
+            // Key released - commit the shortcut using the ref value
+            const keysToCommit = currentKeysRef.current;
+            try {
+              await updateBinding(shortcutId, keysToCommit);
+            } catch (error) {
+              console.error("Failed to change binding:", error);
+              toast.error(
+                t("settings.general.shortcut.errors.set", {
+                  error: String(error),
+                }),
+              );
+
+              // Reset to original binding on error
+              if (originalBinding) {
+                try {
+                  await updateBinding(shortcutId, originalBinding);
+                } catch (resetError) {
+                  console.error("Failed to reset binding:", resetError);
+                  toast.error(t("settings.general.shortcut.errors.reset"));
+                }
+              }
+            }
+
+            // Stop recording
+            if (unlistenRef.current) {
+              unlistenRef.current();
+              unlistenRef.current = null;
+            }
+            await commands.stopHandyKeysRecording().catch(console.error);
+            setIsRecording(false);
+            setCurrentKeys("");
+            currentKeysRef.current = "";
+            setOriginalBinding("");
+          }
+        },
+      );
+
+      if (cleanup) {
+        unlisten();
+        return;
+      }
+      unlistenRef.current = unlisten;
+    };
+
+    setupListener();
+
+    return () => {
+      cleanup = true;
+      if (unlistenRef.current) {
+        unlistenRef.current();
+        unlistenRef.current = null;
+      }
+      // Stop backend recording on unmount to prevent orphaned recording loops
+      commands.stopHandyKeysRecording().catch(console.error);
+    };
+  }, [
+    isRecording,
+    shortcutId,
+    originalBinding,
+    updateBinding,
+    cancelRecording,
+    t,
+  ]);
+
+  // Handle click outside
+  useEffect(() => {
+    if (!isRecording) return;
+
+    const handleClickOutside = (e: MouseEvent) => {
+      if (
+        shortcutRef.current &&
+        !shortcutRef.current.contains(e.target as Node)
+      ) {
+        cancelRecording();
+      }
+    };
+
+    window.addEventListener("click", handleClickOutside);
+    return () => window.removeEventListener("click", handleClickOutside);
+  }, [isRecording, cancelRecording]);
+
+  // Start recording a new shortcut
+  const startRecording = async () => {
+    if (isStarting || isRecording) return;
+
+    setIsStarting(true);
+    // Store the original binding to restore if canceled
+    setOriginalBinding(bindings[shortcutId]?.current_binding || "");
+
+    // Start backend recording
+    try {
+      await commands.startHandyKeysRecording(shortcutId);
+      if (!mountedRef.current) {
+        await commands.stopHandyKeysRecording().catch(console.error);
+        return;
+      }
+      setIsRecording(true);
+      setCurrentKeys("");
+      currentKeysRef.current = "";
+    } catch (error) {
+      if (!mountedRef.current) return;
+      console.error("Failed to start recording:", error);
+      toast.error(
+        t("settings.general.shortcut.errors.set", { error: String(error) }),
+      );
+    } finally {
+      if (mountedRef.current) setIsStarting(false);
+    }
+  };
+
+  // Format the current shortcut keys being recorded
+  const formatCurrentKeys = (): string => {
+    if (!currentKeys) return t("settings.general.shortcut.pressKeys");
+    return formatKeyCombination(currentKeys, osType);
+  };
+
+  // If still loading, show loading state
+  if (isLoading) {
+    if (bare) return null;
+    return (
+      <SettingContainer
+        title={t("settings.general.shortcut.title")}
+        description={t("settings.general.shortcut.description")}
+        descriptionMode={descriptionMode}
+        grouped={grouped}
+      >
+        <div className="text-sm text-mid-gray">
+          {t("settings.general.shortcut.loading")}
+        </div>
+      </SettingContainer>
+    );
+  }
+
+  // If no bindings are loaded, show empty state
+  if (Object.keys(bindings).length === 0) {
+    if (bare) return null;
+    return (
+      <SettingContainer
+        title={t("settings.general.shortcut.title")}
+        description={t("settings.general.shortcut.description")}
+        descriptionMode={descriptionMode}
+        grouped={grouped}
+      >
+        <div className="text-sm text-mid-gray">
+          {t("settings.general.shortcut.none")}
+        </div>
+      </SettingContainer>
+    );
+  }
+
+  const binding = bindings[shortcutId];
+  if (!binding) {
+    if (bare) return null;
+    return (
+      <SettingContainer
+        title={t("settings.general.shortcut.title")}
+        description={t("settings.general.shortcut.notFound")}
+        descriptionMode={descriptionMode}
+        grouped={grouped}
+      >
+        <div className="text-sm text-mid-gray">
+          {t("settings.general.shortcut.none")}
+        </div>
+      </SettingContainer>
+    );
+  }
+
+  // Get translated name and description for the binding
+  const translatedName = t(
+    `settings.general.shortcut.bindings.${shortcutId}.name`,
+    binding.name,
+  );
+  const translatedDescription = t(
+    `settings.general.shortcut.bindings.${shortcutId}.description`,
+    binding.description,
+  );
+
+  const control = (
+    <div className="flex items-center space-x-1">
+      {isRecording ? (
+        // Recording: a keycap lit in the accent tint, pulsing to show it's
+        // listening for the next keypress. Mirrors GlobalShortcutInput.
+        <button
+          type="button"
+          ref={shortcutRef}
+          className="px-2.5 py-1 text-sm font-mono font-semibold border border-accent bg-[var(--accent-tint)] text-accent rounded-[5.5px] animate-pulse tabular-nums"
+          aria-label={`${translatedName}: ${formatCurrentKeys()}`}
+          aria-live="polite"
+        >
+          {formatCurrentKeys()}
+        </button>
+      ) : (
+        // Idle: a physical keycap — raised paper surface, mono type, crisp
+        // border, a hairline shadow under it. Reads as a thing you press.
+        <button
+          type="button"
+          className="px-2.5 py-1 text-sm font-mono font-semibold text-ink bg-paper-raised border border-line rounded-[5.5px] cursor-pointer tabular-nums transition-[background-color,border-color,box-shadow] duration-150 hover:bg-[var(--accent-tint)] hover:border-accent disabled:cursor-not-allowed disabled:opacity-50"
+          style={{ boxShadow: "var(--shadow-hair)" }}
+          onClick={startRecording}
+          disabled={
+            disabled || isStarting || isUpdating(`binding_${shortcutId}`)
+          }
+          aria-label={translatedName}
+        >
+          {formatKeyCombination(binding.current_binding, osType)}
+        </button>
+      )}
+      <ResetButton
+        onClick={() => resetBinding(shortcutId)}
+        disabled={disabled || isStarting || isUpdating(`binding_${shortcutId}`)}
+      />
+    </div>
+  );
+
+  if (bare) return control;
+
+  return (
+    <SettingContainer
+      title={translatedName}
+      description={translatedDescription}
+      descriptionMode={descriptionMode}
+      grouped={grouped}
+      disabled={disabled}
+      layout="horizontal"
+    >
+      {control}
+    </SettingContainer>
+  );
+};

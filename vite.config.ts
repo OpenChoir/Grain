@@ -1,0 +1,56 @@
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+import { resolve } from "path";
+
+const host = process.env.TAURI_DEV_HOST;
+
+// https://vitejs.dev/config/
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+
+  // Path aliases
+  resolve: {
+    alias: {
+      "@": resolve(__dirname, "./src/app"),
+      "@/bindings": resolve(__dirname, "./src/app/bindings.ts"),
+      // OpenUI's dev-only inspector widget would float over the Agent notch.
+      "@openuidev/devtools": resolve(
+        __dirname,
+        "./src/app/components/agent/canvas/devtoolsStub.ts",
+      ),
+    },
+  },
+
+  build: {
+    rollupOptions: {
+      input: {
+        main: resolve(__dirname, "index.html"),
+        agentNotch: resolve(__dirname, "agent-notch.html"),
+        recordingOverlay: resolve(__dirname, "recording-overlay.html"),
+      },
+    },
+  },
+
+  // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
+  //
+  // 1. prevent vite from obscuring rust errors
+  clearScreen: false,
+  // 2. tauri expects a fixed port, fail if that port is not available
+  server: {
+    port: 1420,
+    strictPort: true,
+    host: host || false,
+    hmr: host
+      ? {
+          protocol: "ws",
+          host,
+          port: 1421,
+        }
+      : undefined,
+    watch: {
+      // 3. tell vite to ignore watching `src-tauri`
+      ignored: ["**/src-tauri/**"],
+    },
+  },
+});

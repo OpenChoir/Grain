@@ -1,0 +1,568 @@
+name: "Build"
+
+on:
+  workflow_call:
+    inputs:
+      platform:
+        required: true
+        type: string
+      target:
+        required: true
+        type: string
+      build-args:
+        required: false
+        type: string
+        default: ""
+      release-id:
+        required: false
+        type: string
+      asset-prefix:
+        required: false
+        type: string
+        default: "grain"
+      asset-name-pattern:
+        required: false
+        type: string
+        default: ""
+      upload-artifacts:
+        required: false
+        type: boolean
+        default: false
+      sign-binaries:
+        required: false
+        type: boolean
+        default: false
+      repository:
+        required: false
+        type: string
+      ref:
+        required: false
+        type: string
+        default: ${{ github.ref }}
+      is-debug-build:
+        required: false
+        type: boolean
+        default: false
+
+env:
+  TSC_VERSION: "0.9.0"
+
+jobs:
+  build:
+    permissions:
+      contents: write
+    runs-on: ${{ inputs.platform }}
+    steps:
+      - name: Enable long paths (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" `
+            -Name "LongPathsEnabled" -Value 1 -PropertyType DWORD -Force
+          git config --system core.longpaths true
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.repository }}
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+
+      - name: Get version from tauri.conf.json
+        id: get-version
+        shell: bash
+        run: |
+          VERSION=$(grep -o '"version": "[^"]*"' src-tauri/tauri.conf.json | cut -d'"' -f4)
+          echo "Application version from tauri.conf.json: $VERSION"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Determine build profile
+        id: build-profile
+        shell: bash
+        run: |
+          if [[ "${{ inputs.is-debug-build }}" == "true" ]]; then
+            echo "profile=debug" >> "$GITHUB_OUTPUT"
+            echo "Build profile: debug"
+          else
+            echo "profile=release" >> "$GITHUB_OUTPUT"
+            echo "Build profile: release"
+          fi
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          # Those targets are only used on macos runners so it's in an `if` to slightly speed up windows and linux builds.
+          targets: ${{ contains(inputs.platform, 'macos') && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+          key: ${{ inputs.platform }}-${{ inputs.target }}-no-bin-v1
+          cache-bin: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify native fork source and backend features
+        shell: bash
+        run: |
+          python -m unittest discover -s scripts -p test_transcribe_fork.py
+          python scripts/transcribe_fork.py --check --metadata --official --target "${{ inputs.target }}"
+
+      - name: Install Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev             librsvg2-dev patchelf libasound2-dev libx11-dev             libxtst-dev libxrandr-dev libgtk-layer-shell-dev xdg-utils
+
+      - name: Verify gtk-layer-shell runtime dependency (Ubuntu)
+        if: contains(inputs.platform, 'ubuntu')
+        run: |
+          dpkg-query -W -f='${Status}\n' libgtk-layer-shell0 | grep -q "install ok installed"
+          ldconfig -p | grep -F 'libgtk-layer-shell.so.0' > /dev/null
+
+      - name: Install Vulkan SDK (Windows x64)
+        if: contains(inputs.platform, 'windows') && !contains(inputs.target, 'aarch64')
+        uses: humbletim/install-vulkan-sdk@v1.2
+        with:
+          version: 1.4.309.0
+          cache: true
+
+      - name: Normalize Vulkan SDK CMake packages (Windows x64)
+        if: contains(inputs.platform, 'windows') && !contains(inputs.target, 'aarch64')
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $cmakeDir = Join-Path $env:VULKAN_SDK "Lib\cmake"
+          $packageDir = Join-Path $cmakeDir "SPIRV-Headers"
+          $spirvHeadersConfig = Join-Path $packageDir "SPIRV-HeadersConfig.cmake"
+
+          if (-not (Test-Path -LiteralPath $spirvHeadersConfig)) {
+            $legacyConfig = Join-Path $cmakeDir "SPIRV-HeadersConfig.cmake"
+            $legacyVersion = Join-Path $cmakeDir "SPIRV-HeadersConfigVersion.cmake"
+            if (-not (Test-Path -LiteralPath $legacyConfig)) {
+              throw "SPIRV-Headers CMake package not found under: $cmakeDir"
+            }
+            New-Item -ItemType Directory -Force -Path $packageDir | Out-Null
+            Copy-Item -LiteralPath $legacyConfig -Destination $packageDir
+            if (Test-Path -LiteralPath $legacyVersion) {
+              Copy-Item -LiteralPath $legacyVersion -Destination $packageDir
+            }
+          }
+
+          $prefixPath = $env:VULKAN_SDK
+          if ($env:CMAKE_PREFIX_PATH) { $prefixPath = "$prefixPath;$env:CMAKE_PREFIX_PATH" }
+          Add-Content -Path $env:GITHUB_ENV -Value "CMAKE_PREFIX_PATH=$prefixPath"
+          Write-Host "SPIRV-Headers package ready: $spirvHeadersConfig"
+
+      # humbletim/install-vulkan-sdk@v1.2 cannot target Windows ARM64 yet.
+      # Download prebuilt binaries (Bin) + build headers/libs from source.
+      # See https://github.com/humbletim/install-vulkan-sdk/pull/22 for prebuilt ARM64 support progress.
+      - name: Prepare Vulkan SDK env (Windows ARM64)
+        if: contains(inputs.platform, 'windows') && contains(inputs.target, 'aarch64')
+        shell: pwsh
+        run: |
+          $sdkDir = Join-Path $env:GITHUB_WORKSPACE "VULKAN_SDK"
+          New-Item -ItemType Directory -Force -Path $sdkDir | Out-Null
+          Add-Content -Path $env:GITHUB_ENV -Value "VULKAN_SDK=$sdkDir"
+
+      - name: Download Vulkan SDK binaries (Windows ARM64)
+        if: contains(inputs.platform, 'windows') && contains(inputs.target, 'aarch64')
+        shell: pwsh
+        run: |
+          $url = "https://sdk.lunarg.com/sdk/download/1.4.309.0/warm/InstallVulkanARM64-1.4.309.0.exe"
+          $outFile = "vulkan_sdk_arm.exe"
+          Write-Host "Downloading Vulkan SDK binaries from $url"
+          Invoke-WebRequest -Uri $url -OutFile $outFile
+
+      - name: Extract Vulkan SDK binaries (Windows ARM64)
+        if: contains(inputs.platform, 'windows') && contains(inputs.target, 'aarch64')
+        shell: pwsh
+        run: |
+          $sdkDir = $env:VULKAN_SDK
+          $sevenZip = (Get-Command 7z.exe -ErrorAction Stop).Source
+          Write-Host "Extracting binaries to $sdkDir"
+          & $sevenZip x "./vulkan_sdk_arm.exe" "-o$sdkDir" -aoa
+          $binPath = Join-Path $sdkDir "Bin"
+          Add-Content -Path $env:GITHUB_PATH -Value $binPath
+          Write-Host "Verifying glslc..."
+          & (Join-Path $binPath "glslc.exe") --version
+
+      - name: Build Vulkan SDK headers and libs (Windows ARM64)
+        if: contains(inputs.platform, 'windows') && contains(inputs.target, 'aarch64')
+        uses: humbletim/setup-vulkan-sdk@v1.2.1
+        with:
+          vulkan-query-version: 1.4.309.0
+          vulkan-components: Vulkan-Headers, Vulkan-Loader
+          vulkan-use-cache: true
+
+      - name: Cache trusted-signing-cli
+        if: contains(inputs.platform, 'windows') && inputs.sign-binaries
+        id: cache-tsc
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/trusted-signing-cli*
+          key: trusted-signing-cli-${{ env.TSC_VERSION }}-${{ runner.os }}-${{ runner.arch }}
+
+      - name: Install trusted-signing-cli
+        if: contains(inputs.platform, 'windows') && inputs.sign-binaries && steps.cache-tsc.outputs.cache-hit != 'true'
+        run: cargo install --locked --force trusted-signing-cli@${{ env.TSC_VERSION }}
+
+      - name: Prepare Vulkan SDK for Ubuntu 24.04
+        if: contains(inputs.platform, 'ubuntu-24.04') && !contains(inputs.platform, 'arm')
+        run: |
+          wget -qO- https://packages.lunarg.com/lunarg-signing-key-pub.asc | sudo tee /etc/apt/trusted.gpg.d/lunarg.asc
+          sudo wget -qO /etc/apt/sources.list.d/lunarg-vulkan-1.3.290-noble.list https://packages.lunarg.com/vulkan/1.3.290/lunarg-vulkan-1.3.290-noble.list
+          sudo apt update
+          sudo apt install vulkan-sdk -y
+          sudo apt-get install -y mesa-vulkan-drivers
+
+      - name: Prepare Vulkan SDK for Ubuntu ARM64
+        if: contains(inputs.platform, 'ubuntu') && contains(inputs.platform, 'arm')
+        uses: jakoch/install-vulkan-sdk-action@v1
+        with:
+          vulkan_version: 1.4.335.0
+          cache: true
+
+      - name: Install Vulkan runtime libraries (Ubuntu ARM64)
+        if: contains(inputs.platform, 'ubuntu') && contains(inputs.platform, 'arm')
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libvulkan-dev mesa-vulkan-drivers
+
+      - name: Prepare Vulkan SDK for Ubuntu 22.04
+        if: contains(inputs.platform, 'ubuntu-22.04') && !contains(inputs.platform, 'arm')
+        run: |
+          wget -qO- https://packages.lunarg.com/lunarg-signing-key-pub.asc | sudo tee /etc/apt/trusted.gpg.d/lunarg.asc
+          sudo wget -qO /etc/apt/sources.list.d/lunarg-vulkan-1.3.290-jammy.list https://packages.lunarg.com/vulkan/1.3.290/lunarg-vulkan-1.3.290-jammy.list
+          sudo apt update
+          sudo apt install vulkan-sdk -y
+          sudo apt-get install -y mesa-vulkan-drivers
+
+      - name: install frontend dependencies
+        if: ${{ !(contains(inputs.platform, 'windows') && contains(inputs.target, 'aarch64')) }}
+        run: bun install
+
+      - name: install frontend dependencies (Windows ARM64)
+        if: ${{ contains(inputs.platform, 'windows') && contains(inputs.target, 'aarch64') }}
+        run: bun install --cpu=arm64
+
+      - name: rustup install target
+        if: ${{ inputs.target != '' && !contains(inputs.target, 'x86_64-unknown-linux-gnu') && !contains(inputs.target, 'aarch64-unknown-linux-gnu') && !contains(inputs.target, 'x86_64-pc-windows-msvc') }}
+        run: rustup target add ${{ inputs.target }}
+
+      - name: import Apple Developer Certificate
+        if: contains(inputs.platform, 'macos') && inputs.sign-binaries
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+        run: |
+          echo $APPLE_CERTIFICATE | base64 --decode > certificate.p12
+          security create-keychain -p "$KEYCHAIN_PASSWORD" build.keychain
+          security default-keychain -s build.keychain
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" build.keychain
+          security set-keychain-settings -t 3600 -u build.keychain
+          security import certificate.p12 -k build.keychain -P "$APPLE_CERTIFICATE_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" build.keychain
+          security find-identity -v -p codesigning build.keychain
+
+      - name: verify certificate
+        if: contains(inputs.platform, 'macos') && inputs.sign-binaries
+        run: |
+          CERT_INFO=$(security find-identity -v -p codesigning build.keychain | grep "Developer ID Application")
+          CERT_ID=$(echo "$CERT_INFO" | awk -F'"' '{print $2}')
+          echo "CERT_ID=$CERT_ID" >> $GITHUB_ENV
+          echo "Certificate imported."
+
+      - name: Patch asset name pattern
+        id: patch-release-name
+        shell: bash
+        if: ${{ inputs.release-id != '' && inputs.asset-name-pattern != '' }}
+        run: |
+          platform="${{ inputs.platform }}"
+          replacement="$(echo ${platform} | sed -E 's/-latest//')"
+          patched_platform=$(echo '${{ inputs.asset-name-pattern }}' | sed -E "s/\[platform\]/${replacement}/")
+          if [[ -n "${{ inputs.asset-prefix }}" ]]; then
+            patched_platform="${{ inputs.asset-prefix }}_${patched_platform}"
+          fi
+          echo "platform=${patched_platform}" >> $GITHUB_OUTPUT
+
+      # whisper-rs-sys cmake builds create paths that exceed Windows MAX_PATH
+      # (260 chars). Shorten the target dir to keep paths under the limit.
+      - name: Shorten build path (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $drive = Split-Path -Qualifier $env:GITHUB_WORKSPACE
+          $targetDir = "$drive\t"
+          New-Item -ItemType Directory -Force -Path $targetDir | Out-Null
+          echo "CARGO_TARGET_DIR=$targetDir" >> $env:GITHUB_ENV
+
+      # ggml requires clang for ARM. The VS generator determines the compiler
+      # via the toolset (-T flag) which can't be overridden from env vars.
+      # Use Ninja + clang-cl instead, which respects CMAKE_C_COMPILER.
+      - name: Configure cmake for ARM64 (Windows)
+        if: contains(inputs.platform, 'windows') && contains(inputs.target, 'aarch64')
+        shell: pwsh
+        run: |
+          echo "CMAKE_GENERATOR=Ninja" >> $env:GITHUB_ENV
+          echo "CMAKE_C_COMPILER=clang-cl" >> $env:GITHUB_ENV
+          echo "CMAKE_CXX_COMPILER=clang-cl" >> $env:GITHUB_ENV
+          echo "CMAKE_C_COMPILER_TARGET=aarch64-pc-windows-msvc" >> $env:GITHUB_ENV
+          echo "CMAKE_CXX_COMPILER_TARGET=aarch64-pc-windows-msvc" >> $env:GITHUB_ENV
+          echo "CL=/EHsc" >> $env:GITHUB_ENV
+
+      - name: Prepare AppImage bundler
+        if: runner.os == 'Linux' && contains(inputs.build-args, 'appimage')
+        shell: bash
+        run: |
+          case "$(uname -m)" in
+            x86_64) arch=x86_64; digest=c20cd71e3a4e3b80c3483cef793cda3f4e990aca14014d23c544ca3ce1270b4d ;;
+            aarch64) arch=aarch64; digest=620095110d693282b8ebeb244a95b5e911cf8f65f76c88b4b47d16ae6346fcff ;;
+            *) exit 1 ;;
+          esac
+          tools_dir="${XDG_CACHE_HOME:-$HOME/.cache}/tauri"
+          mkdir -p "$tools_dir"
+          tool="$tools_dir/linuxdeploy-$arch.AppImage"
+          curl -fsSL --retry 3 -o "$tool" \
+            "https://github.com/linuxdeploy/linuxdeploy/releases/download/1-alpha-20251107-1/linuxdeploy-$arch.AppImage"
+          printf '%s  %s\n' "$digest" "$tool" | sha256sum -c -
+          chmod +x "$tool"
+
+      - name: Prepare bundle options
+        id: bundle-options
+        shell: bash
+        env:
+          BUILD_ARGS: ${{ inputs.build-args }}
+          RUST_TARGET: ${{ inputs.target }}
+          SIGN_BINARIES: ${{ inputs.sign-binaries }}
+          RELEASE_ID: ${{ inputs.release-id }}
+          HAS_TAURI_SIGNING_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+        run: |
+          if [[ "$RUNNER_OS" == 'Linux' || "$RUNNER_OS" == 'macOS' ]]; then
+            cargo build --locked --release -p grain-recall-mcp --target "$RUST_TARGET" \
+              --target-dir "$RUNNER_TEMP/grain-helpers"
+            mkdir -p src-tauri/helpers
+            install -m755 "$RUNNER_TEMP/grain-helpers/$RUST_TARGET/release/grain-recall-mcp" \
+              "src-tauri/helpers/grain-recall-mcp-$RUST_TARGET"
+          fi
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+
+          bundle = {}
+          if os.environ['RUNNER_OS'] in ('Linux', 'macOS'):
+              bundle['externalBin'] = ['helpers/grain-recall-mcp']
+          if (
+              os.environ['SIGN_BINARIES'] == 'false'
+              or os.environ['HAS_TAURI_SIGNING_KEY'] != 'true'
+          ) and not os.environ['RELEASE_ID']:
+              bundle['createUpdaterArtifacts'] = False
+          args = os.environ['BUILD_ARGS']
+          if bundle:
+              config = Path('src-tauri/tauri.ci.conf.json')
+              config.write_text(json.dumps({'bundle': bundle}), encoding='utf-8')
+              args += f' --config {config.as_posix()}'
+          with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
+              print(f'args={args.strip()}', file=output)
+          PY
+
+      - name: Build with Tauri
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APPLE_ID: ${{ inputs.sign-binaries && secrets.APPLE_ID || '' }}
+          APPLE_ID_PASSWORD: ${{ inputs.sign-binaries && secrets.APPLE_ID_PASSWORD || '' }}
+          APPLE_PASSWORD: ${{ inputs.sign-binaries && secrets.APPLE_PASSWORD || '' }}
+          APPLE_TEAM_ID: ${{ inputs.sign-binaries && secrets.APPLE_TEAM_ID || '' }}
+          APPLE_CERTIFICATE: ${{ inputs.sign-binaries && secrets.APPLE_CERTIFICATE || '' }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ inputs.sign-binaries && secrets.APPLE_CERTIFICATE_PASSWORD || '' }}
+          APPLE_SIGNING_IDENTITY: ${{ inputs.sign-binaries && env.CERT_ID || '' }}
+          AZURE_CLIENT_ID: ${{ inputs.sign-binaries && secrets.AZURE_CLIENT_ID || '' }}
+          AZURE_CLIENT_SECRET: ${{ inputs.sign-binaries && secrets.AZURE_CLIENT_SECRET || '' }}
+          AZURE_TENANT_ID: ${{ inputs.sign-binaries && secrets.AZURE_TENANT_ID || '' }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ inputs.sign-binaries && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ inputs.sign-binaries && secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD || '' }}
+          # Exclude host graphics libraries during packaging, before Tauri signs the file.
+          LINUXDEPLOY_EXCLUDED_LIBRARIES: libwayland-client.so*;libwayland-cursor.so*;libwayland-egl.so*;libvulkan.so*
+          # Disable -march=native and all SIMD instruction sets above SSE4.2 for
+          # x86_64 builds. Without this, CPUs lacking AVX/FMA (e.g. Celeron N2920,
+          # FX-8350) crash with SIGILL. The Vulkan backend handles heavy compute
+          # so disabling these has negligible performance impact.
+          GGML_NATIVE: ${{ !contains(inputs.platform, 'macos') && !contains(inputs.platform, 'arm') && !contains(inputs.target, 'aarch64') && 'OFF' || '' }}
+          GGML_AVX: ${{ !contains(inputs.platform, 'macos') && !contains(inputs.platform, 'arm') && !contains(inputs.target, 'aarch64') && 'OFF' || '' }}
+          GGML_AVX2: ${{ !contains(inputs.platform, 'macos') && !contains(inputs.platform, 'arm') && !contains(inputs.target, 'aarch64') && 'OFF' || '' }}
+          GGML_FMA: ${{ !contains(inputs.platform, 'macos') && !contains(inputs.platform, 'arm') && !contains(inputs.target, 'aarch64') && 'OFF' || '' }}
+          GGML_F16C: ${{ !contains(inputs.platform, 'macos') && !contains(inputs.platform, 'arm') && !contains(inputs.target, 'aarch64') && 'OFF' || '' }}
+        with:
+          tagName: ${{ inputs.release-id && format('v{0}', steps.get-version.outputs.version) || '' }}
+          releaseName: ${{ inputs.release-id && format('v{0}', steps.get-version.outputs.version) || '' }}
+          releaseId: ${{ inputs.release-id }}
+          assetNamePattern: ${{ steps.patch-release-name.outputs.platform }}
+          # Tauri treats an empty but defined Apple credential as supplied.
+          tauriScript: >-
+            ${{ runner.os == 'macOS' && !inputs.sign-binaries &&
+            'env -u APPLE_ID -u APPLE_ID_PASSWORD -u APPLE_PASSWORD -u APPLE_TEAM_ID -u APPLE_CERTIFICATE -u APPLE_CERTIFICATE_PASSWORD -u APPLE_SIGNING_IDENTITY bun run tauri' || '' }}
+          args: ${{ steps.bundle-options.outputs.args }}
+
+      - name: Verify macOS app bundle
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          APP=$(find "src-tauri/target/${{ inputs.target }}/${{ steps.build-profile.outputs.profile }}/bundle/macos" -maxdepth 1 -name '*.app' -type d -print -quit)
+          test -n "$APP" && test -x "$APP/Contents/MacOS/grain-recall-mcp"
+          codesign --verify --deep --strict "$APP"
+          # Extract every @rpath lib the binary needs
+          otool -L "$APP/Contents/MacOS/grain" | awk '$1 ~ /^@rpath\// { print $1 }' | while read -r dep; do
+            libname=$(basename "$dep")
+            if [ ! -f "$APP/Contents/Frameworks/$libname" ]; then
+              echo "MISSING: $libname not found in Frameworks/"
+              exit 1
+            else
+              echo "OK: $libname"
+            fi
+          done
+
+      - name: Upload artifacts (macOS)
+        if: inputs.upload-artifacts && contains(inputs.platform, 'macos')
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.asset-prefix }}-${{ inputs.target }}
+          path: |
+            src-tauri/target/${{ inputs.target }}/${{ steps.build-profile.outputs.profile }}/bundle/dmg/*.dmg
+            src-tauri/target/${{ inputs.target }}/${{ steps.build-profile.outputs.profile }}/bundle/macos/*.app
+          retention-days: 30
+
+      - name: Resolve Linux bundle directory
+        if: runner.os == 'Linux'
+        id: linux-bundles
+        shell: bash
+        env:
+          BUILD_ARGS: ${{ inputs.build-args }}
+          RUST_TARGET: ${{ inputs.target }}
+          PROFILE: ${{ steps.build-profile.outputs.profile }}
+        run: |
+          base="${CARGO_TARGET_DIR:-src-tauri/target}"
+          if [[ " $BUILD_ARGS " == *' --target '* || " $BUILD_ARGS " == *' --target='* ]]; then
+            base="$base/$RUST_TARGET"
+          fi
+          echo "dir=$base/$PROFILE/bundle" >> "$GITHUB_OUTPUT"
+
+      - name: Verify Linux bundles
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          BUILD_ARGS: ${{ inputs.build-args }}
+          BUNDLES: ${{ steps.linux-bundles.outputs.dir }}
+        run: |
+          shopt -s nullglob
+          debs=("$BUNDLES/deb/"*.deb)
+          images=("$BUNDLES/appimage/"*.AppImage)
+          rpms=("$BUNDLES/rpm/"*.rpm)
+          for format in deb appimage rpm; do
+            if [[ "$BUILD_ARGS" != *"$format"* ]]; then
+              continue
+            fi
+            case "$format" in
+              deb) count=${#debs[@]} ;;
+              appimage) count=${#images[@]} ;;
+              rpm) count=${#rpms[@]} ;;
+            esac
+            if (( count == 0 )); then
+              echo "Missing requested $format bundle in $BUNDLES" >&2
+              exit 1
+            fi
+          done
+
+          if (( ${#debs[@]} > 0 )); then
+            sudo apt-get install -y xvfb xauth
+          fi
+          for deb in "${debs[@]}"; do
+            depends="$(dpkg-deb -f "$deb" Depends)"
+            if ! printf '%s\n' "$depends" | grep -Eq '(^|,)[[:space:]]*libssl3t64[[:space:]]*\|[[:space:]]*libssl3[[:space:]]*(,|$)'; then
+              echo "ERROR: $deb must declare libssl3t64 | libssl3. Depends: $depends"
+              exit 1
+            fi
+            contents="$(dpkg-deb --fsys-tarfile "$deb" | tar -tf -)"
+            for pattern in 'usr/lib/Grain/libtranscribe\.so\.' 'usr/lib/Grain/libggml-cpu' 'silero-vad-.*\.gguf' 'usr/bin/grain-recall-mcp$'; do
+              if ! grep -E "$pattern" <<< "$contents" > /dev/null; then
+                echo "Missing $pattern in $deb" >&2
+                exit 1
+              fi
+            done
+            (
+              unpacked="$(mktemp -d)"
+              trap 'rm -rf "$unpacked"' EXIT
+              dpkg-deb -x "$deb" "$unpacked"
+              devices="$(env -u LD_LIBRARY_PATH XDG_CONFIG_HOME="$unpacked/config" \
+                XDG_DATA_HOME="$unpacked/data" timeout 30s xvfb-run -a \
+                "$unpacked/usr/bin/grain" --list-devices)"
+              printf '%s\n' "$devices"
+              grep -iF 'kind=cpu' <<< "$devices" > /dev/null
+            )
+          done
+
+          if (( ${#rpms[@]} > 0 )); then
+            sudo apt-get install -y rpm
+          fi
+          for rpm in "${rpms[@]}"; do
+            contents="$(rpm -qlp "$rpm")"
+            for pattern in '/usr/lib/Grain/libtranscribe\.so\.' '/usr/lib/Grain/libggml-cpu' '/usr/bin/grain-recall-mcp$'; do
+              if ! grep -E "$pattern" <<< "$contents" > /dev/null; then
+                echo "Missing $pattern in $rpm" >&2
+                exit 1
+              fi
+            done
+          done
+
+          for image in "${images[@]}"; do
+            image="$(realpath "$image")"
+            workdir="$(mktemp -d)"
+            (
+              cd "$workdir"
+              "$image" --appimage-extract > /dev/null
+              test -x squashfs-root/usr/bin/grain-recall-mcp
+              forbidden="$(find squashfs-root \( -name 'libwayland-client.so*' -o -name 'libwayland-cursor.so*' -o -name 'libwayland-egl.so*' -o -name 'libvulkan.so*' \) -print -quit)"
+              if [[ -n "$forbidden" ]]; then
+                echo "Host graphics library bundled in $image: $forbidden" >&2
+                exit 1
+              fi
+            )
+            rm -rf "$workdir"
+          done
+
+      - name: Upload artifacts (Linux)
+        if: inputs.upload-artifacts && contains(inputs.platform, 'ubuntu')
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.asset-prefix }}-${{ inputs.platform }}-${{ inputs.target }}
+          path: |
+            ${{ steps.linux-bundles.outputs.dir }}/deb/*.deb
+            ${{ steps.linux-bundles.outputs.dir }}/appimage/*.AppImage
+            ${{ steps.linux-bundles.outputs.dir }}/rpm/*.rpm
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Resolve Windows artifact path
+        if: inputs.upload-artifacts && contains(inputs.platform, 'windows')
+        id: win-artifact-path
+        shell: pwsh
+        run: |
+          $base = if ($env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR } else { "src-tauri/target" }
+          echo "base=$base" >> $env:GITHUB_OUTPUT
+
+      - name: Upload artifacts (Windows)
+        if: inputs.upload-artifacts && contains(inputs.platform, 'windows')
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.asset-prefix }}-${{ inputs.target }}
+          path: |
+            ${{ steps.win-artifact-path.outputs.base }}/${{ inputs.target != '' && inputs.target != 'x86_64-pc-windows-msvc' && format('{0}/{1}', inputs.target, steps.build-profile.outputs.profile) || steps.build-profile.outputs.profile }}/bundle/msi/*.msi
+            ${{ steps.win-artifact-path.outputs.base }}/${{ inputs.target != '' && inputs.target != 'x86_64-pc-windows-msvc' && format('{0}/{1}', inputs.target, steps.build-profile.outputs.profile) || steps.build-profile.outputs.profile }}/bundle/nsis/*.exe
+          retention-days: 30

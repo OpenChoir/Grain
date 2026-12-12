@@ -1,0 +1,10 @@
+{
+  "repository": "https://github.com/Punit-Dethe/transcribe.cpp.git",
+  "revision": "a18385e39880eb19edd36c315b20868e5423131e",
+  "upstream_repository": "https://github.com/handy-computer/transcribe.cpp.git",
+  "upstream_revision": "275cd50d2c4104c204009a197ac091b9687668e5",
+  "version": "0.4.2",
+  "contract_revision": 6,
+  "patch_identity": "grain-flow-tdt",
+  "abi_hash": "ca6210cb5ea18ccd"
+}

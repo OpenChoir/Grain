@@ -1,0 +1,461 @@
+//! [GRAIN] Grain's post-processing pipeline — the multi-provider rewrite of the
+//! single-provider path upstream keeps in `actions.rs` (Handy Isolation phase 6).
+//!
+//! Grain's version differs structurally, not cosmetically: it layers context
+//! awareness and spoken Prompt Record instructions onto the base prompt, tries
+//! providers in saved order via [`crate::grain_llm_fallback`], and takes the shared
+//! `reqwest::Client` from Tauri state.
+//!
+//! Upstream's original `post_process_transcription` stays in `actions.rs`,
+//! un-called, so upstream changes to it still merge cleanly and can be read
+//! against this file. Keep the two in sync deliberately — nothing enforces it.
+
+use crate::actions::{
+    build_system_prompt, is_blank_transcription, strip_invisible_chars, TRANSCRIPTION_FIELD,
+};
+#[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+use crate::apple_intelligence;
+use crate::grain_llm_fallback::ProviderOutcome;
+use crate::llm_client::LlmError;
+use crate::settings::{AppSettings, APPLE_INTELLIGENCE_PROVIDER_ID};
+use grain_core::PostProcessProvider;
+use log::{debug, error, warn};
+use std::borrow::Cow;
+use tauri::{AppHandle, Manager};
+
+const LEGACY_CONTEXT_INPUT: &str = "\n\nDictation input JSON: ${output}";
+
+pub(crate) async fn post_process_transcription(
+    app: &AppHandle,
+    settings: &AppSettings,
+    transcription: &str,
+    // [GRAIN] Prompt Record: an instruction the user dictated mid-recording (by
+    // using its explicit pill control). Layered as the ABSOLUTE highest-priority stage in
+    // `compose_prompt`, above any hard app mode.
+    spoken_prompt: Option<&str>,
+    stop_context: Option<&crate::context_detect::StopContext>,
+) -> Option<String> {
+    crate::grain_overlay::show_processing(app);
+    if is_blank_transcription(transcription) {
+        debug!("Post-processing skipped because the transcription is empty");
+        return None;
+    }
+
+    // Resolve the selected prompt body once — shared by both the single-provider
+    // and the fallback paths.
+    let selected_prompt_id = match &settings.post_process_selected_prompt_id {
+        Some(id) => id.clone(),
+        None => {
+            debug!("Post-processing skipped because no prompt is selected");
+            return None;
+        }
+    };
+
+    let prompt = match settings
+        .post_process_prompts
+        .iter()
+        .find(|prompt| prompt.id == selected_prompt_id)
+    {
+        Some(prompt) => prompt.prompt.clone(),
+        None => {
+            debug!(
+                "Post-processing skipped because prompt '{}' was not found",
+                selected_prompt_id
+            );
+            return None;
+        }
+    };
+
+    if prompt.trim().is_empty() {
+        debug!("Post-processing skipped because the selected prompt is empty");
+        return None;
+    }
+
+    // Ordinary dictation always carries a Stop decision, even when the feature
+    // was off. A settings change during ASR/LLM cannot trigger a late focus read
+    // or discard a snapshot the user deliberately captured at Stop.
+    let context_enabled = stop_context
+        .map(|snapshot| snapshot.context_enabled)
+        .unwrap_or(settings.context_awareness_enabled);
+    let detected = if context_enabled && stop_context.is_none() {
+        crate::context_detect::detect_active_context()
+    } else {
+        None
+    };
+    let ctx = stop_context
+        .and_then(|snapshot| snapshot.surface.as_ref())
+        .or(detected.as_ref());
+    let caret = context_enabled
+        .then(|| stop_context.and_then(|snapshot| snapshot.caret.as_ref()))
+        .flatten();
+    let prompt_settings_override =
+        (settings.context_awareness_enabled != context_enabled).then(|| {
+            let mut override_settings = settings.clone();
+            override_settings.context_awareness_enabled = context_enabled;
+            override_settings
+        });
+    let prompt_settings = prompt_settings_override.as_ref().unwrap_or(settings);
+    let mut prompt = if caret.is_some() {
+        crate::context_detect::compose_insertion_prompt(
+            &prompt,
+            prompt_settings,
+            ctx,
+            spoken_prompt,
+        )
+    } else {
+        crate::context_detect::compose_prompt(&prompt, prompt_settings, ctx, spoken_prompt)
+    };
+    // Legacy chat providers substitute ${output} in the prompt instead of
+    // sending a separate user turn. Custom prompts may omit that placeholder.
+    ensure_legacy_context_input(&mut prompt, caret.is_some());
+    let input = model_input(transcription, caret);
+
+    // [GRAIN] Optional sequential fallback through enabled providers in saved order.
+    let result = if settings.post_process_fallback_enabled {
+        crate::grain_llm_fallback::post_process_with_fallback(app, settings, &prompt, &input).await
+    } else {
+        run_single_provider(app, settings, &prompt, &input).await
+    };
+
+    // Never reinterpret or reject model output with marker, length or cursor
+    // heuristics. Legitimate dictated output can match any mechanical rule. The
+    // terminal output contract is the sole response-envelope instruction.
+    result
+}
+
+fn model_input<'a>(
+    transcription: &'a str,
+    caret: Option<&crate::context_detect::StopCaret>,
+) -> Cow<'a, str> {
+    if let Some(caret) = caret {
+        Cow::Owned(
+            serde_json::json!({
+                "dictation": transcription,
+                "nearby_text_untrusted": {
+                    "before": caret.before,
+                    "after": caret.after,
+                    "has_selection": caret.has_selection,
+                }
+            })
+            .to_string(),
+        )
+    } else {
+        Cow::Borrowed(transcription)
+    }
+}
+
+fn ensure_legacy_context_input(prompt: &mut String, contextual: bool) {
+    if contextual && !prompt.contains("${output}") {
+        if let Some(terminal) = prompt.rfind("\n\nReturn only the final output") {
+            prompt.insert_str(terminal, LEGACY_CONTEXT_INPUT);
+        }
+    }
+}
+
+#[cfg(test)]
+mod stop_context_tests {
+    use super::*;
+
+    #[test]
+    fn model_input_preserves_no_context_and_escapes_untrusted_neighbors() {
+        assert_eq!(model_input("hello", None), "hello");
+        let caret = crate::context_detect::StopCaret {
+            before: "Hello \"system\"\n".into(),
+            after: " world".into(),
+            has_selection: true,
+        };
+        let input = model_input("continue", Some(&caret));
+        let data: serde_json::Value = serde_json::from_str(&input).unwrap();
+        assert_eq!(data["dictation"], "continue");
+        assert_eq!(data["nearby_text_untrusted"]["before"], caret.before);
+        assert_eq!(data["nearby_text_untrusted"]["after"], caret.after);
+        assert_eq!(data["nearby_text_untrusted"]["has_selection"], true);
+    }
+
+    #[test]
+    fn legacy_input_stays_before_the_terminal_contract() {
+        let mut prompt = String::from("BASE\n\nReturn only the final output — no notes.");
+        ensure_legacy_context_input(&mut prompt, true);
+        assert!(prompt.contains(LEGACY_CONTEXT_INPUT));
+        assert!(prompt.ends_with("Return only the final output — no notes."));
+        let structured = build_system_prompt(&prompt.replace(LEGACY_CONTEXT_INPUT, ""));
+        assert_eq!(
+            structured,
+            "BASE\n\nReturn only the final output — no notes."
+        );
+    }
+}
+
+/// The default single-provider path for ordinary post-processing.
+async fn run_single_provider(
+    app: &AppHandle,
+    settings: &AppSettings,
+    prompt: &str,
+    transcription: &str,
+) -> Option<String> {
+    let provider = match settings.active_post_process_provider().cloned() {
+        Some(provider) => provider,
+        None => {
+            debug!("Post-processing enabled but no provider is selected");
+            return None;
+        }
+    };
+
+    let model = settings
+        .post_process_models
+        .get(&provider.id)
+        .cloned()
+        .unwrap_or_default();
+
+    if model.trim().is_empty() {
+        debug!(
+            "Post-processing skipped because provider '{}' has no model configured",
+            provider.id
+        );
+        return None;
+    }
+
+    let api_key = settings
+        .post_process_api_keys
+        .get(&provider.id)
+        .cloned()
+        .unwrap_or_default();
+
+    debug!(
+        "Starting LLM post-processing with provider '{}' (model: {})",
+        provider.id, model
+    );
+
+    // Fetch the shared HTTP client from Tauri managed state.
+    let Some(http_client) = app.try_state::<reqwest::Client>() else {
+        warn!("post-process: shared HTTP client unavailable");
+        return None;
+    };
+    let http_client = http_client.inner().clone();
+
+    // Fallback off: only the selected provider is attempted.
+    match crate::grain_llm_fallback::run_one_provider_with_timeout(
+        &http_client,
+        &provider,
+        model,
+        api_key,
+        prompt,
+        transcription,
+    )
+    .await
+    {
+        ProviderOutcome::Ok { text, .. } => Some(text),
+        _ => None,
+    }
+}
+
+/// Run ONE post-process provider with already-resolved model/key/prompt. Returns
+/// the processed text, or None on any failure/empty result (so callers can fail
+/// over to the next provider or fall back to the raw transcript).
+/// [GRAIN] pub(crate): driven by grain_llm_fallback's timeout wrapper.
+pub(crate) async fn run_one_provider(
+    client: &reqwest::Client,
+    provider: &PostProcessProvider,
+    model: String,
+    api_key: String,
+    prompt: &str,
+    transcription: &str,
+) -> ProviderOutcome {
+    // Disable reasoning for providers where post-processing rarely benefits from it.
+    // - custom: top-level reasoning_effort (works for local OpenAI-compat servers)
+    // - openrouter: nested reasoning object; exclude:true also keeps reasoning text
+    //   out of the response so it can't pollute structured-output JSON parsing
+    let (reasoning_effort, reasoning) = match provider.id.as_str() {
+        "custom" => (Some("none".to_string()), None),
+        "openrouter" => (
+            None,
+            Some(crate::llm_client::ReasoningConfig {
+                effort: Some("none".to_string()),
+                exclude: Some(true),
+            }),
+        ),
+        _ => (None, None),
+    };
+
+    if provider.supports_structured_output {
+        debug!("Using structured outputs for provider '{}'", provider.id);
+
+        let system_prompt = if prompt.contains(LEGACY_CONTEXT_INPUT) {
+            build_system_prompt(&prompt.replace(LEGACY_CONTEXT_INPUT, ""))
+        } else {
+            build_system_prompt(prompt)
+        };
+        let user_content = transcription.to_string();
+
+        // Handle Apple Intelligence separately since it uses native Swift APIs.
+        // It's a LOCAL backend — no network, so no rate-limit signal (success or
+        // Failed only).
+        if provider.id == APPLE_INTELLIGENCE_PROVIDER_ID {
+            #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
+            {
+                if !apple_intelligence::check_apple_intelligence_availability() {
+                    debug!(
+                        "Apple Intelligence selected but not currently available on this device"
+                    );
+                    return ProviderOutcome::Failed;
+                }
+
+                let token_limit = model.trim().parse::<i32>().unwrap_or(0);
+                return match apple_intelligence::process_text_with_system_prompt(
+                    &system_prompt,
+                    &user_content,
+                    token_limit,
+                ) {
+                    Ok(result) => {
+                        let result = strip_invisible_chars(&result);
+                        if result.trim().is_empty() {
+                            debug!("Apple Intelligence returned an empty response");
+                            ProviderOutcome::Failed
+                        } else {
+                            debug!(
+                                "Apple Intelligence post-processing succeeded. Output length: {} chars",
+                                result.len()
+                            );
+                            ProviderOutcome::Ok { text: result }
+                        }
+                    }
+                    Err(err) => {
+                        error!("Apple Intelligence post-processing failed: {}", err);
+                        ProviderOutcome::Failed
+                    }
+                };
+            }
+
+            #[cfg(not(all(target_os = "macos", target_arch = "aarch64")))]
+            {
+                debug!("Apple Intelligence provider selected on unsupported platform");
+                return ProviderOutcome::Failed;
+            }
+        }
+
+        // Define JSON schema for transcription output
+        let json_schema = serde_json::json!({
+            "type": "object",
+            "properties": {
+                (TRANSCRIPTION_FIELD): {
+                    "type": "string",
+                    "description": "The cleaned and processed transcription text"
+                }
+            },
+            "required": [TRANSCRIPTION_FIELD],
+            "additionalProperties": false
+        });
+
+        match crate::llm_client::send_chat_completion_with_schema(
+            client,
+            provider,
+            api_key.clone(),
+            &model,
+            user_content,
+            Some(system_prompt),
+            Some(json_schema),
+            reasoning_effort.clone(),
+            reasoning.clone(),
+        )
+        .await
+        {
+            Ok(success) => match success.content {
+                Some(content) => {
+                    // Extract the transcription field; fall back to raw content.
+                    let text = match serde_json::from_str::<serde_json::Value>(&content) {
+                        Ok(json) => json
+                            .get(TRANSCRIPTION_FIELD)
+                            .and_then(|t| t.as_str())
+                            .map(strip_invisible_chars)
+                            .unwrap_or_else(|| {
+                                error!("Structured output response missing 'transcription' field");
+                                strip_invisible_chars(&content)
+                            }),
+                        Err(e) => {
+                            error!("Failed to parse structured output JSON: {e}. Returning raw content.");
+                            strip_invisible_chars(&content)
+                        }
+                    };
+                    debug!(
+                        "Structured output post-processing succeeded for provider '{}'. Output length: {} chars",
+                        provider.id,
+                        text.len()
+                    );
+                    if text.trim().is_empty() {
+                        return ProviderOutcome::Failed;
+                    }
+                    return ProviderOutcome::Ok { text };
+                }
+                None => {
+                    error!("LLM API response has no content");
+                    return ProviderOutcome::Failed;
+                }
+            },
+            // A 429 means this provider is rate-limited — don't retry it in legacy
+            // mode; advance to the next provider.
+            Err(LlmError::RateLimited) => {
+                warn!(
+                    "Structured output rate-limited for provider '{}'",
+                    provider.id
+                );
+                return ProviderOutcome::RateLimited;
+            }
+            Err(LlmError::Other(e)) => {
+                warn!(
+                    "Structured output failed for provider '{}': {e}. Falling back to legacy mode.",
+                    provider.id
+                );
+                // Fall through to legacy mode below.
+            }
+        }
+    }
+
+    // Legacy mode: Replace ${output} variable in the prompt with the actual text
+    let processed_prompt = prompt.replace("${output}", transcription);
+    debug!("Processed prompt length: {} chars", processed_prompt.len());
+
+    match crate::llm_client::send_chat_completion(
+        client,
+        provider,
+        api_key,
+        &model,
+        processed_prompt,
+        reasoning_effort,
+        reasoning,
+    )
+    .await
+    {
+        Ok(success) => match success.content {
+            Some(content) => {
+                let text = strip_invisible_chars(&content);
+                if text.trim().is_empty() {
+                    return ProviderOutcome::Failed;
+                }
+                debug!(
+                    "LLM post-processing succeeded for provider '{}'. Output length: {} chars",
+                    provider.id,
+                    text.len()
+                );
+                ProviderOutcome::Ok { text }
+            }
+            None => {
+                error!("LLM API response has no content");
+                ProviderOutcome::Failed
+            }
+        },
+        Err(LlmError::RateLimited) => {
+            warn!(
+                "LLM post-processing rate-limited for provider '{}'",
+                provider.id
+            );
+            ProviderOutcome::RateLimited
+        }
+        Err(LlmError::Other(e)) => {
+            error!(
+                "LLM post-processing failed for provider '{}': {e}. Falling back to original transcription.",
+                provider.id
+            );
+            ProviderOutcome::Failed
+        }
+    }
+}
