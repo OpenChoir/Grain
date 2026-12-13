@@ -136,6 +136,24 @@ bun run tauri dev
 - [Build guide](docs/BUILD.md) covers prerequisites, platform notes, and release builds.
 - [Upstream maintenance](.tether/notes/README.md) covers the Handy integration.
 
+### Frontend checks
+
+After `bun install`, run these commands from the repository root:
+
+```bash
+bun run lint
+bun run test:unit
+```
+
+To run the Chromium browser suite:
+
+```bash
+bunx playwright install chromium
+bun run test:playwright
+```
+
+Playwright starts the Vite development server. These checks do not run the native Tauri app or verify dictation.
+
 ## License
 
 Grain is released under the [MIT License](LICENSE).
