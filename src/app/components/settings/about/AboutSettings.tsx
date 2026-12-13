@@ -71,7 +71,7 @@ export const AboutSettings: React.FC<{
           <Button
             variant="secondary"
             size="md"
-            onClick={() => openUrl("https://github.com/zikap-dev/Grain")}
+            onClick={() => openUrl("https://github.com/OpenChoir/Grain")}
           >
             {t("settings.about.sourceCode.button")}
           </Button>
