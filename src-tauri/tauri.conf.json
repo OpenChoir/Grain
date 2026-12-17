@@ -73,9 +73,9 @@
   "plugins": {
     "updater": {
       "endpoints": [
-        "https://github.com/zikap-dev/Grain/releases/latest/download/latest.json"
+        "https://github.com/OpenChoir/Grain/releases/latest/download/latest.json"
       ],
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEU5Mjc3RDUzNTg1QUMwQTIKUldTaXdGcFlVMzBuNmQySm1pRjhRem9BNjJ2eWZlVXR1ajIyV2RicFJXbUljVE9lZFhDbDBOTWYK"
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEZGRERBQzdBOURCRThEOUIKUldTYmpiNmRlcXpkLy9wYStkQ0QydVQwWC92ZlpiUlZUME5YcjZka2kyWU5xRE5mY3Y5WVhYaTcK"
     }
   }
 }

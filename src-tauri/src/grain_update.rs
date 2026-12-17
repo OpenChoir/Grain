@@ -53,6 +53,8 @@ pub struct UpdateInfo {
     pub notes: Option<String>,
     /// RFC 3339 publication date as `latest.json` reported it.
     pub date: Option<String>,
+    /// Whether Grain can install the update in place.
+    pub can_install: bool,
 }
 
 /// A newly discovered release. The cache covers WebViews created after this
@@ -93,6 +95,7 @@ fn update_info_from_metadata(
             .get("pub_date")
             .and_then(serde_json::Value::as_str)
             .map(str::to_owned),
+        can_install: true,
     }
 }
 
@@ -207,11 +210,27 @@ fn supports_in_app_updates() -> bool {
 #[specta::specta]
 pub async fn check_for_update(app: AppHandle, force: bool) -> Result<Option<UpdateInfo>, String> {
     if !supports_in_app_updates() {
-        return if force {
-            Err("Update Grain through the source you installed it from.".into())
-        } else {
-            Ok(None)
-        };
+        if !force {
+            return Ok(None);
+        }
+        if crate::utils::env_flag_enabled("GRAIN_DISABLE_UPDATER") {
+            return Err("Update Grain through the source you installed it from.".into());
+        }
+
+        // Package-managed Linux installs can check the release feed, but must
+        // install a new .deb or .rpm through their package manager.
+        let updater = app.updater().map_err(|e| e.to_string())?;
+        return updater
+            .check()
+            .await
+            .map_err(|e| e.to_string())
+            .map(|update| {
+                update.map(|release| {
+                    let mut info = update_info_from_release(&release);
+                    info.can_install = false;
+                    info
+                })
+            });
     }
     if !force && !crate::settings::get_settings(&app).update_checks_enabled {
         return Ok(None);
@@ -338,7 +357,8 @@ mod tests {
             serde_json::json!({
                 "version": "0.0.2",
                 "notes": "# Grain v0.0.2\n\n## What's new",
-                "date": "2026-08-15T17:16:57.704Z"
+                "date": "2026-08-15T17:16:57.704Z",
+                "can_install": true
             })
         );
     }

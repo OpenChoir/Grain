@@ -11,10 +11,15 @@
  */
 import { useEffect, useState } from "react";
 import { getVersion } from "@tauri-apps/api/app";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { commands } from "@/bindings";
 import { SettingContainer } from "../ui/SettingContainer";
 
-type Result = { kind: "current" | "found" | "failed"; detail: string };
+type Result = {
+  kind: "current" | "found" | "failed";
+  detail: string;
+  manualDownload?: boolean;
+};
 
 export function UpdatesSection() {
   const [version, setVersion] = useState<string | null>(null);
@@ -41,7 +46,10 @@ export function UpdatesSection() {
       } else if (response.data) {
         setResult({
           kind: "found",
-          detail: `Version ${response.data.version} is available — see the notice in the sidebar.`,
+          detail: response.data.can_install
+            ? `Version ${response.data.version} is available — see the notice in the sidebar.`
+            : `Version ${response.data.version} is available. Download the package for your system.`,
+          manualDownload: !response.data.can_install,
         });
       } else {
         setResult({ kind: "current", detail: "Grain is up to date." });
@@ -56,7 +64,7 @@ export function UpdatesSection() {
   return (
     <SettingContainer
       title="Version"
-      description="Grain updates in place from its signed release feed. Nothing is downloaded until you choose to install."
+      description="Check the OpenChoir release feed. Package-managed Linux installations are updated by downloading and installing the new package."
       descriptionMode="tooltip"
       grouped
       layout="horizontal"
@@ -71,6 +79,17 @@ export function UpdatesSection() {
         >
           {checking ? "Checking…" : "Check now"}
         </button>
+        {result?.manualDownload && (
+          <button
+            className="update-check-btn"
+            type="button"
+            onClick={() =>
+              void openUrl("https://github.com/OpenChoir/Grain/releases/latest")
+            }
+          >
+            Download update
+          </button>
+        )}
         {result && (
           <span className="update-check-result" data-kind={result.kind}>
             {result.detail}
